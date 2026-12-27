@@ -215,3 +215,24 @@ Record pass/fail and timestamps in the playtest notes or GitHub issue; test on a
 - [ ] Nothing critical sits in the bottom 80 px; no touch target is under 88 x 88; nothing enters the canvas keep-out; the Web build holds 60 fps on the test phone (or the measured frame rate is recorded).
 - [ ] No brand or product names are visible or found by repo search; "training aid, not electrical code" appears on title, About & Legal and Results; AI and original-asset disclosure is complete.
 - [ ] Deep Wiring lists four modes with duration, one-sentence description and Back; Results shows power, snow melt %, time and a replay path.
+
+## 8. Store and promo images
+
+Every itch.io store and promo image is rendered from code in `tools/store/render_itch_assets.mjs`
+using three real gameplay screenshots kept in `tools/store/sources/` and the palette above.
+Run `node tools/store/render_itch_assets.mjs` (after `npm ci` and `npx playwright install chromium`
+in `tools/ci`) to regenerate `artifacts/itch/`; `tools/store/README.md` lists sizes and placement.
+
+| Image | Size | Palette notes |
+| --- | --- | --- |
+| Banner | 1920 x 600 | Night gradient `#0b1220` -> `#16283f`, title in snow/amber, tagline in frost `#cfe2f4`; includes the game title |
+| Frost background | 1920 x 1080 | Light frost `#e9f2fa` -> `#dce8f3` -> `#f7fbff`, low-contrast panel grid and circuit traces `#7ba3c9`, snow drifts |
+| Embedded background | 1920 x 1080 | Base `#0b1220` (same as Embed BG colour), faint grid and snow, vignette |
+| Social media image | 1200 x 630 | Same night key art as the banner, compact layout |
+| Favicon | 512 x 512 | Snowflake in snow white with an amber lever-connector port in the centre |
+| Wide cover | 2520 x 1080 | Exactly 21:9, night key art with three phone screenshots |
+| Logo | 1600 x 420, transparent | Horizontal lockup, dark `#0b1220` stroke around snow/amber/frost text so it reads on light and dark pages |
+
+Store theme colours for the light frost page: BG `#dce8f3`, BG 2 `#f7fbff`, Text `#1b2a3d`
+(or `#222222`), Link `#2b6cb0`, Embed BG `#0b1220`. Do not use the pale ice `#9fc4e6` for links
+on white (contrast about 1.7:1).
