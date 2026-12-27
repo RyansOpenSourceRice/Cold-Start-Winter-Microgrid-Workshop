@@ -23,3 +23,26 @@ mono_crash.*.json
 *.exe
 # Uncomment if your project does not version PCK files as runtime dependencies.
 # *.pck
+
+# .NET build outputs and test results
+**/bin/
+**/obj/
+TestResults/
+*.trx
+project.lock.json
+
+# Local build and test artifacts
+build/
+artifacts/
+*.zip
+*.tpz
+tools/vla/out/
+
+# Local tool state
+.dotnet/
+.vscode/
+.idea/
+*.user
+
+# Node tooling used by CI smoke tests
+node_modules/

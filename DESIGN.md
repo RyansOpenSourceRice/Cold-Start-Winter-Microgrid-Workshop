@@ -1,0 +1,66 @@
+# Design: Cold Start: Winter Microgrid Workshop
+
+This document records **why** the project is shaped the way it is. The behavioral contract lives in `SPECIFICATION.md`.
+
+## Goals and constraints
+
+- Built for Devs That Jam DTJ36 #33 (theme: Modern Simulation combined with Winter), submissions close 2026-12-27 23:00 UTC. The jam prefers browser builds and asks that AI use and pre-made assets be disclosed on the itch.io page and submission form.
+- Duration target: fun and clear inside 2 minutes for a reviewer, minimum about 4 minutes, maximum 10 minutes for a full run.
+- Audience: people who have never wired a solar microgrid; optional deep modes reward people who want actionable, practical detail.
+- No trademarked product names. Connectors are "lever connectors" (2-port and 5-port), solar plugs are "PV cable couplers", and hardware is named generically.
+- Every clickable target has a slow-blinking yellow outline; every move has a text instruction; every technical name has a tooltip and a glossary entry.
+
+## Engine, language and repository layout
+
+- **Godot 4.8 with GDScript, standard (non-mono) Godot build.** Godot is the maintenance preference for games and the Godot MCP server drives scene and project operations.
+- **Language decision is forced by the browser requirement.** The first configuration spike tried the C#/mono route (the maintainer preference for structured code, .NET 10 SDK, `Godot.NET.Sdk/4.8.0`). Godot 4.8 stable mono refuses the export with: *"Exporting to Web is currently not supported in Godot 4 when using C#/.NET"*. The mono template archive also ships no web templates, and the standard export templates refuse the C# project. Since the jam prefers browser builds and mobile/desktop Web is the delivery target, the documented fallback was applied immediately: the game, UI and rules core are GDScript, built and exported with the standard Godot 4.8 binary. The mono editor can still run and test the project, but not export it. Do not reintroduce C# unless Godot ships C# Web export and the maintainer approves.
+- **`game/core/` is engine-free plain GDScript.** The wiring model, electrical data tables, tutorial step logic and snow-melt math do not touch nodes, physics or rendering and are unit-tested headlessly (`godot --headless --path game --script res://tests/run_unit_tests.gd`). The jam's game itself is ephemeral; the core rules library is the piece worth keeping after the jam.
+- **`game/` is the whole Godot project** (`project.godot`, scenes, scripts, autoloads, core, tests, export preset, icon). It sits in a subfolder so the repository root stays a clean document-and-config root and the Godot-specific files are not mixed with the owned-repository baseline.
+- **Portrait 720 x 1280, GL Compatibility renderer, Web export without threads.** Mobile and desktop browsers are the target. A single-threaded Web build works on static hosting such as itch.io without cross-origin isolation headers. Native desktop export is not a jam requirement.
+- **Determinism.** The simulation is a fixed-step state machine with no physics and no runtime randomness; visual animation (snowflakes, highlights) may use cosmetic randomness but never changes game state. This makes unit, E2E and VLA tests repeatable.
+
+## Teaching model: teach one unit, replicate the rest
+
+Wiring 27 panels by hand would not fit a 10-minute game, and wiring everything through one abstract "bus" would teach nothing real. The resolution:
+
+- The main path hand-wires one representative unit at each level (one panel, one house, one grid backbone). Once the player demonstrates it, the game replays the demonstrated pattern across the remaining units as an animated simulation (3 houses per grid, 3 microgrids, 27 panels total) and the player watches the power flow and the snow melt.
+- **No universal giant bus.** Every splice is a local connector with a port count and current rating, and DC positive, DC negative, AC line, AC neutral and protective earth stay on separate conductors and separate connector ports. The rules engine rejects mixing voltage classes, reversed polarity, overfilled ports and undersized conductors. The deep modes expose the full point-to-point topology for one panel, one heater, one house and one microgrid.
+- **Deep modes** (deep solar panel, deep heater load, deep house, deep microgrid) reuse the same rules engine with more steps and real diagnostic feedback. They are the "actionable skills" track; extra field-practice tips are a stretch goal.
+
+## Electrical model (simple but defensible)
+
+- The game models connectivity plus table-driven checks, not circuit simulation: conductor role and polarity, voltage class (PV DC, battery DC, AC), wire gauge versus current using an ampacity table with the 80 percent continuous-load rule, connector port count and current rating, breaker coordination, and series-string arithmetic (voltage adds, current stays the same). Power balance across photovoltaics, load, battery and grid determines snow melt.
+- Values are chosen from public references (NEC 2023 Articles 690, 705, 250, 240 and 310, IEC equivalents, generic lever-connector datasheets) and recorded with sources in `docs/RESEARCH.md`. Each simplification is stated in the glossary so the game never pretends to be code.
+- The game displays "training aid, not electrical code" in the About and Legal screen and the README.
+
+## UI and accessibility
+
+- Winter palette (deep navy, ice blue, snow white) with yellow reserved for the attention highlight. Red is reserved for "enemy" by the maintainer's gameplay-colour convention, so wiring errors use amber/slate with an icon and text instead of red.
+- Errors name the real-world reason in plain language and link to the glossary term. Reduced motion replaces the blinking outline with a steady outline. High-contrast wire labels and larger text are settings, and every setting has an explanation next to it.
+- Learning order: component placement is never a player step. The player only routes wires and operates connectors; the animation seats every conductor of a multi-port plug, while a wrapped cable routes as one object.
+
+## Real-world look and feel (flat 2D hardware)
+
+The board must not read as a bare schematic: an abstract diagram does not prepare anyone for real equipment. The art direction is a **blend of real hardware design with flat 2D simplicity**:
+
+- Every device is drawn as a recognisable, generic version of the real thing, with the details an installer actually looks for: a PV panel has a cell matrix, aluminium frame, factory leads and inline PV cable couplers; a lever connector has a charcoal housing, hinged amber levers, wire-entry clamp ports with metal contacts, a test slot, and a printed port count, rating and strip length; an AC breaker is a DIN-rail module with printed rating, terminal screws and a toggle; a DC isolator has a rotary knob; grid-tie and transfer switches are enclosed switch-disconnectors with a large handle; the hybrid inverter has heatsink fins, a status display, LEDs and terminals; the battery has `+`/`-` posts and charge bars; the heater is a convector with fins and a coil; junction boxes have lids, screws and cable glands.
+- Wires keep real colours and gauges. Always-on role tags (`PV+`, `PV-`, `L`, `N`, `PE`, `BAT+`, `BAT-`) and gauge captions (`2 x 10 AWG`) sit beside the conductors; the high-contrast setting enlarges them.
+- Each level's intro card carries an **"In the real world"** note that ties the step to the physical part or practice (coupler keying, a house feeder landing on a 5-port connector, a 12 AWG wire capped by a 20 A breaker, an open PCC during an outage).
+- Colours stay flat and limited to the winter palette (`docs/ART_DIRECTION.md`); no photoreal rendering, no brand shapes or logos.
+
+## Owned-repository baseline and deliberate deviations
+
+The repository applies the full §29 baseline (root docs, pre-commit gate, Renovate, CI). Deviations and notes:
+
+- **Root-directory budget exceeded.** The maintainer's baseline requires many root documents (`README`, `LICENSE`, `CHANGELOG`, `MAINTAINERS`, `GOVERNANCE`, `CITATION`, `ROADMAP`, `SECURITY`, `DESIGN`, `SPECIFICATION`, `AGENTS`, `THIRD_PARTY_NOTICES`, `.gitignore`, `.pre-commit-config.yaml`, `renovate.json`). The overflow is intentional and required by policy; supporting files live under `game/`, `tools/`, `docs/` and `.github/`.
+- **No `corral.json`.** The Godot ecosystem descriptor is `game/project.godot`; the project has no package-manager descriptor of its own.
+- **CI jobs not applicable, documented instead of dropped:** `container` (Trivy) - no container image is built; `dynamic` (Nyx) - the game is a static client with no server or privileged runtime to boot; `reliability` (Plumbline) - no LLM or agent code ships in the game (a scripted VLA test runner and the Godot MCP are development-only); `proof` (GNATprove) - no SPARK or Ada code. `sast` runs OpenGrep.
+- **Web export templates.** Web templates come from the standard `Godot_v4.8-stable_export_templates.tpz` archive, extracted to `~/.local/share/godot/export_templates/4.8.stable/`. The mono template archive contains no web templates. CI caches the extracted web templates.
+- **Standard Godot binary for export.** The C#-capable mono editor refuses Web export even for a GDScript-only project, so CI and local export instructions use the standard `Godot_v4.8-stable_linux.x86_64` build. The mono editor can still run the project for development.
+- **Trademark deny list.** Before every upload the repository is searched for product and brand strings (for example WAGO, MC4, SolarEdge, Enphase); generic names only.
+- **Static hosting.** The Web build is a static folder (HTML, JS, WASM, PCK, icons) uploaded to itch.io manually; butler automation is deferred until an API key is supplied.
+
+## History
+
+- v0.1.0 (2026-12-27): initial configuration, title shell, glossary, CI, baseline docs. C# spike failed at Web export; switched to GDScript.
+- v0.1.0 workshop slice (2026-12-27): rules core, seven levels, full workshop UI, real-world flat 2D hardware art, "In the real world" notes, browser VLA scripted run and research/art-direction docs.

@@ -1,0 +1,98 @@
+# Cold Start — Session Log & Compaction Anchor
+
+Keep this file short and append-only-ish. Copy to `docs/SESSION_LOG.md` in the repo during implementation so it travels with the project. **Never write tokens, API keys, PATs or `.env` contents here.**
+
+- Project: `2d-solar-microgrid-wiring-tutorial-game-jam` → game title **"Cold Start: Winter Microgrid Workshop"**
+- Jam: Devs That Jam DTJ36 #33, theme Modern Simulation + Winter; submissions close **Sun 27 Dec 2026 23:00 UTC**; started late (~20 h left at 02:35 UTC 27 Dec).
+- Repo: GitHub `RyansOpenSourceRice/2d-solar-microgrid-wiring-tutorial-game-jam`; worktree branch `initial-configuration`; Apache-2.0; initial commit has only `README.md`, `LICENSE`, `.gitignore`.
+- Main plan file: `.kilo/plans/1798337165045-cold-start-jam-plan.md`
+- This log: `.kilo/plans/1798337165045-cold-start-session-log.md`
+
+## Status
+
+- [x] Planning conversation (plan mode; no source files changed, no commands that mutate state run)
+- [ ] Phase 0 initial configuration (see main plan; not started)
+- [ ] Phase 1 research
+- [ ] Phase 2 core simulation
+- [ ] Phase 3 interaction layer
+- [ ] Phase 4 game layer (snow melt, deep modes)
+- [ ] Phase 5 polish
+- [ ] Phase 6 uploads / jam submission
+- [ ] Phase 7 voice/SFX (blocked on user naming providers/models)
+
+## Decisions from the user (planning Q&A)
+
+1. **Standards scope:** The dated "no game jam until 2027-01-16" rule in `ryans-video-games` is outdated (user: did not account for 2D not hitting 3D limits; Godot MCP + Godot C# solve many issues). Override it. Create **jam minimum + core CI + full §29 baseline**. Use **Godot C#**.
+2. **3×3×3 scale:** User: 2 minutes minimum felt low; make it fun at the 2-minute mark for reviewers, **4 minutes minimum** overall. Use **teach one unit, replicate the rest** across 3 houses/grid and 3 microgrids. Concern: avoid one "giant bus" that solves everything; simulate real microgrid complexity for people who stay (actionable skills). Deadlines: 36 h jam, ~20 h left.
+3. **Accounts/keys:** User approved `gh login` and GitHub MCP; asked what butler is. Decision so far: `gh` CLI auth (user completes device flow) + GitHub MCP; **manual itch.io uploads** (no butler) unless user later supplies an itch.io API key. VLA locally via Godot MCP tools; optional model-driven VLA only if `OPENROUTER_API_KEY` is supplied.
+4. **Jam-cut scope:** "One deep solar panel, one deep heater (load), one deep house, one deep microgrid. And maybe a tiny bit more features that help with stuff beyond theory to practical considerations if time remains." So four deep modes + 3-phase main path + snow-melt payoff are in the jam cut; extra practical tips stretch.
+5. **Title:** "Cold Start: Winter Microgrid Workshop" — web check: base "Cold Start" is crowded on itch.io (≥12 projects incl. two winter survival games); exact full phrase returned no matching project. Keep full title; flag the crowding.
+
+## Environment facts / gotchas
+
+- Godot: `/usr/local/bin/godot` → Godot **4.8.stable.mono.official** (`Godot_v4.8-stable_mono_linux.x86_64`). Godot MCP connected (compact mode, 170 ops: `create_project`, `modify_project_settings`, `create_csharp_script`, `dotnet_build`, `game_*`, `validate_scripts`, `get_project_diagnostics`, …). No project exists in repo yet.
+- Export templates **not installed**: `~/.local/share/godot/export_templates` missing → must download `Godot_v4.8-stable_mono_export_templates.tpz` before any Web export. C# Web export is the top technical risk; spike first, GDScript fallback documented in `DESIGN.md`.
+- .NET: `/usr/bin/dotnet` → `/usr/lib64/dotnet/dotnet`; SDK version unverified (bash calls for `dotnet --version` were blocked in plan mode). Godot 4.8 mono needs a matching SDK (verify at implementation).
+- `gh`: **not installed**, no `~/.config/gh`. No `apt-get`; `curl`, `tar`, `unzip`, `~/.local/bin` (on PATH) available. Install via official tarball; `gh auth login --web` needs the user.
+- Docker: **absent** (no binary, no `/var/run/docker.sock`). Global `~/.config/kilo/kilo.jsonc` has `mcp.github` running `docker run ghcr.io/github/github-mcp-server …` → never connects, which is why no `github_*` tools exist in this session. Fix: install native `github-mcp-server` binary to `~/.local/bin`, switch the global entry to local stdio, keep the existing PAT env; do not copy config contents (contains live keys) into docs.
+- Other tools: `firefox`, `node`/`npm`/`npx`, `uv` (use `uvx pre-commit`), `python3`, `curl` present. No `butler`, no `pre-commit` CLI, no chromium/playwright installed globally (CI can install Playwright/Firefox).
+- Bash permission rules in this session are strict: commands with pipes/semicolons/`&&`/redirection are denied; many unlisted commands (e.g. `godot --version`, `git config`) are blocked and need approval or the MCP equivalent.
+- Git remote `origin` = `https://github.com/RyansOpenSourceRice/2d-solar-microgrid-wiring-tutorial-game-jam.git`.
+
+## Preferences that bind this project
+
+- Source: GitLab `RyansOpenSourceRice/ryans-agentic-coding-preferences` (v52); local copy `/home/user/.config/kilo/skills/ryans-preferences/SKILL.md`; companion `ryans-video-games` (in the GitLab repo under `.agents/skills/ryans-video-games/SKILL.md`).
+- Godot default engine + Godot MCP required; browser playability non-negotiable; CI/CD expected even for games; games ephemeral/libraries forever (extract reusable library post-jam if worth keeping).
+- UX: 45 s hook, 2 min comprehension, demo required, modern web/mobile feel, every setting explained; fonts Overpass (UI readability), Lexend, Atkinson Hyperlegible (accessibility), OpenDyslexic opt-in. Gameplay surfaces: red = enemy only; blue = player; green = ally; yellow = unknown/attention.
+- §29 owned-repo baseline: `README.md`, `CHANGELOG.md`, `MAINTAINERS.md`, `GOVERNANCE.md`, `CITATION.cff` (Ryan Glascock / ryansopensourcerice@yahoo.com in that file only), `ROADMAP.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md` + in-app license screen, `DESIGN.md`, `SPECIFICATION.md`, `AGENTS.md` (four-lens validated, E2E standing rule), `.pre-commit-config.yaml` (reference: gitleaks v8.21.2, codespell v2.3.0, pre-commit-hooks v4.6.0), `renovate.json` (single file, pinDigests, dashboard, grouped/automerge), `corral.json` equivalent = C#/Godot project descriptor; root budget ≤ 8 files/dirs when possible (overflow documented in `DESIGN.md`).
+- Required CI jobs: `pre-commit`, `test`, `sast` (OpenGrep); `container` (Trivy), `dynamic` (Nyx), `reliability` (Plumbline), `proof` (GNATprove) skipped with documented reasons where they do not apply. GitHub Actions format, top-level `permissions: contents: read`, actions pinned by SHA.
+- Testing hierarchy required by user: (1) Unit, (2) CI/CD E2E, (3) VLA Interaction, (4) Human Interaction.
+- Git identity: commits use `RyansOpenSourceRice` + GitHub noreply; first name only in shared artifacts; AI use + pre-made assets disclosed on itch.io page and jam form.
+
+## User's game requirements (from initial brief)
+
+- 2D, portrait **720 wide × 1280 tall**; built in Godot for **Mobile Web + Desktop Web** and ideally CI/CD (browser builds preferred by jam).
+- Theme: Modern Simulation + Winter. More interactive than a PowerPoint, less than a normal game.
+- Train end user to wire solar microgrids, progressive:
+  1. Solar → wall.
+  2. Solar + battery + load.
+  3. Grid / microgrid.
+- Duration: hook at 2 min for reviewers, **4 min minimum**, max **10 min** (user updated minimum from 2 to 4).
+- Connectors: lever-actuated splice connectors in the 5-port / 2-port style (generic names only: `lever connector`; no brand names, no "WAGO", no "MC4", etc.).
+- Anything clickable: soothing slow-blinking **yellow** highlight around itself.
+- Simulate wire positioning and connecting; **do not** simulate placing components.
+- Multi-conductor plug-in (2-part or 5-part wire): simulate plugging in **all** conductors one by one. When routing wires wrapped/lashed as one big cable: treat and drag as **one wire**.
+- Wires must be color- and size-accurate (gauge thickness, color roles). Include component names and tooltips explaining every name/term.
+- Include text instructions for **every** move explaining what the user should do.
+- Scale: **3 solar panels per house, 3 houses per grid, 3 microgrids** (27 panels) — main path uses teach-one-and-replicate.
+- Game layer: melt snow with generated power from the microgrid.
+- Phase plan: (1) prepare env/install gh, (2) research microgrid design & game components, (3) implement core, track with GitHub, (4) convert simulator → game (melt snow with power), (5) polish UX/UI, (6) sample uploads along the way to itch.io, (7) voice prompts/SFX only if time (provider/model to be named later).
+- Sub-agents expected where useful. Avoid patented terms/products. Disclose AI use.
+
+## Next actions (implementation agent)
+
+1. Execute Phase 0 in the main plan (gh install + login, native GitHub MCP global install, .NET/Web-export spike, Godot scaffold, docs, CI, first PR).
+2. Append a dated entry here (and in `docs/SESSION_LOG.md` once created) at the end of each phase: shipped, decisions, failures, next step.
+3. Keep `.kilo/plans/1798337165045-cold-start-jam-plan.md` as the source of truth for scope and cut order.
+
+## Implementation log
+
+### 2026-12-27 ~02:05 UTC - Phase 0 initial configuration (in progress)
+
+- Installed `gh 2.108.0` and `github-mcp-server 2.4.2` (checksum-verified) into `~/.local/bin`. Global `~/.config/kilo/kilo.jsonc` `mcp.github` switched from the Docker entry (Docker absent here) to the native stdio binary, keeping its existing PAT environment; GitHub MCP tools will appear in a fresh session. `gh auth login` device flow started in background; user has not completed it yet.
+- Godot 4.8 stable confirmed. Downloaded the standard 4.8 export templates and extracted only the `web_*` templates to `~/.local/share/godot/export_templates/4.8.stable/`; the mono templates archive has no web templates. Installed the standard `Godot_v4.8-stable_linux.x86_64` binary as `~/.local/bin/godot-std`.
+- **Spike result (C# Web export):** Godot 4.8 mono refuses the export: "Exporting to Web is currently not supported in Godot 4 when using C#/.NET", and the standard templates refuse the C# project. Browser playability is non-negotiable, so the documented fallback was applied immediately: the Godot project is GDScript-only (`game/` with `autoload/*.gd`, `scripts/Main.gd`, `scripts/snowfield.gd`, `core/game_info.gd`, `tests/run_unit_tests.gd`, `tests/test_game_info.gd`). Removed the C# csproj/slnx/solution and C# tests; updated README, AGENTS.md, DESIGN.md, SPECIFICATION.md, CHANGELOG, ROADMAP, THIRD_PARTY_NOTICES and CI accordingly.
+- Verified locally: headless unit tests 6/6 pass; headless E2E prints `E2E_SMOKE_OK`; Web export produces `index.html/index.js/index.wasm/index.pck`; Playwright Chromium smoke passes (canvas 720x1280, logs "Glossary loaded: 20 entries", no page errors); title screen screenshot saved to `artifacts/web-smoke.png` (gitignored). `uvx pre-commit run --all-files` passes (gitleaks, codespell, hygiene).
+- Title screen shell: title, tagline, Start placeholder, Settings (4 explained options), About/Legal, version/disclaimer, code-drawn winter snowfield.
+- Next: finish `gh auth login`, push `initial-configuration`, open PR, watch CI, create labels/issues, tag `v0.0.1-config` with the web zip for the itch.io draft page; then Phase 1 research sub-agents.
+
+### 2026-12-27 ~03:50 UTC - Phases 1-4 workshop slice + real-world art blend
+
+- Repository renamed by the maintainer to `RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop`; local `origin` URL, README badge and CITATION URLs updated. GitHub authentication (`gh auth login` device flow) was still awaiting the maintainer at this point, so nothing has been pushed yet.
+- Research (R1) and art direction (R2) sub-agent outputs landed in `docs/RESEARCH.md` and `docs/ART_DIRECTION.md`; `game/core/data/electrical.json` now backs connector ratings (30 A / 600 V, 13 mm strip), wire gauges, breaker ratings, panel and heater values.
+- Core + levels: `game/core/electrical.gd`, `snow.gd`, `workshop_state.gd`, `data.gd`, `levels.gd`; 7 levels (`first_light`, `house_backup`, `microgrid`, `deep_panel`, `deep_heater`, `deep_house`, `deep_microgrid`). 56 unit tests pass; every level solves and thaws snow.
+- UI: full workshop, deep menu, glossary drawer (27 entries), settings, pause, results, seating animation and errors. Fixed modal bounds, hint wrapping and deep-microgrid label overlap.
+- Real-world art blend per maintainer feedback: flat 2D drawings of recognisable hardware (cell-matrix panels with frames and factory PV leads/couplers, hinged-lever connectors with ports, print and test slot, DIN-rail breaker, rotary DC isolator, enclosed PCC/transfer switches, hybrid inverter, battery, convector heater, junction box, powered houses), always-on wire role tags and gauge captions, and an "In the real world" note on every level intro card.
+- Added browser VLA scripted run `tools/vla/run_vla.mjs` (screenshots every action, 9 distinct screens, no page errors) and wired it into `web-export` CI with artifact upload. Added `docs/PLAYTEST.md`.
+- Removed the Godot MCP injected `mcp_interaction_server.gd` from the Web build path (the MCP injects it only while its project run is active); re-exported clean and re-ran smoke + VLA with no errors.
+- Next: `gh auth login` completion, push branch, open PR, watch CI, create labels/milestones/issues, tag `v0.1.0` web zip, create itch.io draft page and submit before 2026-12-27 23:00 UTC.

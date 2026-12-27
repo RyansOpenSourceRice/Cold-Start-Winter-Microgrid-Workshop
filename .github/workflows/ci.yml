@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [main, initial-configuration]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.8-stable
+
+jobs:
+  pre-commit:
+    name: pre-commit (lint, spelling, secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run pre-commit suite
+        run: pipx run pre-commit run --all-files --show-diff-on-failure
+
+  test:
+    name: unit tests and headless E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Godot 4.8
+        run: |
+          mkdir -p "$HOME/godot"
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          ln -sf "Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/godot/godot"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+          "$HOME/godot/godot" --version
+      - name: Unit tests
+        run: godot --headless --path game --script res://tests/run_unit_tests.gd
+      - name: Headless E2E smoke
+        run: godot --headless --path game -- --e2e
+
+  web-export:
+    name: web export
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Godot 4.8 (standard build; C# build cannot export Web)
+        run: |
+          mkdir -p "$HOME/godot"
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          ln -sf "Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/godot/godot"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+      - name: Cache web export templates
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/godot/export_templates/4.8.stable
+          key: godot-web-templates-${{ env.GODOT_VERSION }}-v1
+      - name: Install web export templates
+        run: |
+          dir="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$dir"
+          if [ ! -f "$dir/web_nothreads_release.zip" ]; then
+            curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+            python3 - <<'PY'
+          import os, zipfile
+          out = os.path.expanduser('~/.local/share/godot/export_templates/4.8.stable')
+          with zipfile.ZipFile('/tmp/templates.tpz') as z:
+              for name in z.namelist():
+                  base = name.split('/')[-1]
+                  if base.startswith('web_'):
+                      with z.open(name) as src, open(os.path.join(out, base), 'wb') as dst:
+                          dst.write(src.read())
+          with open(os.path.join(out, 'version.txt'), 'w') as f:
+              f.write('4.8.stable\n')
+          PY
+          fi
+          ls -la "$dir"
+      - name: Export Web build
+        run: |
+          mkdir -p build/web
+          godot --headless --path game --export-release "Web" "$PWD/build/web/index.html"
+          test -f build/web/index.html
+          test -f build/web/index.wasm
+          test -f build/web/index.pck
+      - name: Upload Web build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cold-start-web
+          path: build/web
+          if-no-files-found: error
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install Playwright browser
+        working-directory: tools/ci
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Browser smoke (headless Chromium)
+        run: node tools/ci/web_smoke.mjs build/web artifacts/web-smoke.png
+      - name: Upload browser smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cold-start-web-smoke
+          path: artifacts/web-smoke.png
+          if-no-files-found: ignore
+      - name: Scripted VLA interaction run (headless Chromium)
+        run: node tools/vla/run_vla.mjs build/web artifacts/vla
+      - name: Upload VLA interaction screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cold-start-vla
+          path: artifacts/vla
+          if-no-files-found: ignore
+
+  sast:
+    name: sast (OpenGrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install OpenGrep
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/opengrep" https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_linux_x86
+          chmod +x "$HOME/.local/bin/opengrep"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Scan
+        run: opengrep scan --config auto --exclude .godot --exclude build --error .
