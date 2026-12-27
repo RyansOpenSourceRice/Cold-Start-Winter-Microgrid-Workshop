@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, initial-configuration]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -135,3 +136,43 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Scan
         run: opengrep scan --config auto --exclude .godot --exclude build --error .
+
+  publish-itch:
+    name: publish Web build to itch.io
+    needs: [pre-commit, test, web-export, sast]
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+    runs-on: ubuntu-latest
+    env:
+      ITCH_TARGET: "${{ vars.ITCH_TARGET || 'ryansopensourcerice/cold-start-winter-microgrid-workshop' }}"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read game version
+        id: game
+        run: |
+          version="$(sed -n 's/^const VERSION := "\([^"]*\)"$/\1/p' game/core/game_info.gd)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Download Web build
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: cold-start-web
+          path: build/web
+      - name: Install butler
+        run: |
+          mkdir -p "$HOME/butler"
+          curl -fsSL -o /tmp/butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q /tmp/butler.zip -d "$HOME/butler"
+          chmod +x "$HOME/butler/butler"
+          echo "$HOME/butler" >> "$GITHUB_PATH"
+          "$HOME/butler/butler" version
+      - name: Push build to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          GAME_VERSION: ${{ steps.game.outputs.version }}
+        run: |
+          test -f build/web/index.html
+          test -n "$BUTLER_API_KEY"
+          butler push build/web "${ITCH_TARGET}:html5" --userversion "$GAME_VERSION" --if-changed

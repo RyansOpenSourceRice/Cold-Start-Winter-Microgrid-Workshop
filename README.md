@@ -50,6 +50,10 @@ Why GDScript and a plain Godot build: Godot 4.8 refuses Web export for C#/.NET p
 
 For local Web exports, install the standard 4.8 web templates from the `Godot_v4.8-stable_export_templates.tpz` archive into `~/.local/share/godot/export_templates/4.8.stable/` (the CI workflow does this automatically and caches the result).
 
+## Publishing
+
+CI publishes the Web build to [itch.io](https://ryansopensourcerice.itch.io/cold-start-winter-microgrid-workshop) with Butler on pushes to `main`, `v*` tags and manual dispatches, after pre-commit, tests, Web export (smoke + full VLA) and SAST pass. It uses repository secret `BUTLER_API_KEY` and variable `ITCH_TARGET` (`owner/game`, channel `html5`). On a new channel, set the game project type to HTML and tick HTML5 / Playable in browser in the itch.io Edit game page; screenshots, store images, disclosure and the jam submission are still manual.
+
 See [AGENTS.md](AGENTS.md) for agent rules and command list, [DESIGN.md](DESIGN.md) for why the project is shaped this way, [SPECIFICATION.md](SPECIFICATION.md) for the behavioral contract, and [ROADMAP.md](ROADMAP.md) for what is next. The full-game VLA playthrough and its real-world emulation assessment are in [tools/vla/README.md](tools/vla/README.md) and [docs/VLA_EMULATION_ASSESSMENT.md](docs/VLA_EMULATION_ASSESSMENT.md).
 
 ## AI and asset disclosure
