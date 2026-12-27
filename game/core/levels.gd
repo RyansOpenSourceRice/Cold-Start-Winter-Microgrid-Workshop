@@ -130,6 +130,48 @@ static func _zone(id: String, rect: Array, cover: float, heat_joules: float) -> 
 	return {"id": id, "rect": rect, "cover": cover, "heat_joules": heat_joules}
 
 
+const DATA_MEDIA_FALLBACK := {
+	"ethernet": {"name": "Ethernet (RJ45)", "short_name": "Ethernet", "tag": "ETH", "colour_hex": "#35b6c9", "term": "Ethernet (RJ45)"},
+	"rs485": {"name": "RS-485 (Modbus RTU)", "short_name": "RS-485", "tag": "RS-485", "colour_hex": "#6b8cff", "term": "RS-485"},
+	"can": {"name": "CAN bus", "short_name": "CAN", "tag": "CAN", "colour_hex": "#b07cff", "term": "CAN bus"},
+}
+
+
+static func _data_media(data: RefCounted, id: String) -> Dictionary:
+	var spec: Dictionary = {}
+	if data.is_valid():
+		spec = data.media_spec(id)
+	if spec.is_empty():
+		spec = (DATA_MEDIA_FALLBACK.get(id, {}) as Dictionary).duplicate(true)
+	return spec
+
+
+static func _data_cable(data: RefCounted, id: String, label: String, media: String, from_id: String, to_id: String) -> Dictionary:
+	var spec := _data_media(data, media)
+	return {
+		"id": id,
+		"label": label,
+		"from": from_id,
+		"to": to_id,
+		"kind": "data",
+		"data_media": media,
+		"data_media_name": str(spec.get("name", media)),
+		"data_tag": str(spec.get("tag", media)),
+		"colour_hex": str(spec.get("colour_hex", "#35b6c9")),
+		"term": str(spec.get("term", "Data link")),
+		"conductors": [],
+	}
+
+
+static func _data_layer_nodes() -> Array:
+	return [
+		_component_node("controller", "component", "controller", "Microgrid controller", 20, 700, 170, 110, "Microgrid controller", {"data_ports": {"ethernet": 2}}),
+		_component_node("inverter", "component", "inverter", "Hybrid inverter", 230, 700, 190, 110, "Hybrid inverter", {"data_ports": {"ethernet": 1, "rs485": 1, "can": 1}}),
+		_component_node("battery", "component", "battery", "Battery BMS", 460, 700, 170, 110, "Battery management system (BMS)", {"data_ports": {"can": 1}}),
+		_component_node("data_monitor", "component", "monitor", "Data monitor", 20, 830, 680, 110, "Telemetry", {"decor": true}),
+	]
+
+
 const MAIN_IDS := ["first_light", "house_backup", "microgrid"]
 const DEEP_IDS := ["deep_panel", "deep_heater", "deep_house", "deep_microgrid"]
 const ALL_IDS := ["first_light", "house_backup", "microgrid", "deep_panel", "deep_heater", "deep_house", "deep_microgrid"]
@@ -155,7 +197,7 @@ const META := {
 		"title": "Microgrid",
 		"phase_label": "PHASE 3 OF 3 - MICROGRID + GRID TIE",
 		"difficulty": "main",
-		"subtitle": "Wire the grid backbone once, then watch it replicate.",
+		"subtitle": "Wire power and data, then watch it replicate.",
 	},
 	"deep_panel": {
 		"id": "deep_panel",
@@ -173,8 +215,8 @@ const META := {
 	},
 	"deep_house": {
 		"id": "deep_house",
-		"title": "Deep House",
-		"phase_label": "DEEP WIRING - ONE HOUSE",
+		"title": "Complete House Backup",
+		"phase_label": "DEEP WIRING - COMPLETE HOUSE BACKUP",
 		"difficulty": "deep",
 		"subtitle": "Complete single-line: string, inverter, battery, breaker, AC load.",
 	},
@@ -489,40 +531,44 @@ static func microgrid(data: RefCounted) -> Dictionary:
 	var tie_pre_l := _conductor(data, "ac_line", 12, feeder_current, true)
 	var tie_pre_n := _conductor(data, "ac_neutral", 12, feeder_current, true)
 	var tie_pre_pe := _conductor(data, "ac_pe", 12, 0.0, false)
+	var nodes: Array = [
+		_component_node("h1", "component", "house", "House 1", 20, 12, 112, 100, "Microgrid", {"data_ports": {"ethernet": 1}}),
+		_component_node("h2", "component", "house", "House 2", 140, 12, 112, 100, "Microgrid"),
+		_component_node("h3", "component", "house", "House 3", 260, 12, 112, 100, "Microgrid"),
+		_component_node("mg1_bus", "component", "microgrid", "Microgrid 1", 388, 20, 125, 80, "Microgrid"),
+		_component_node("pcc", "pcc", "pcc", "Grid tie (PCC)", 535, 14, 165, 92, "PCC", {"role": "pcc", "data_ports": {"rs485": 1}}),
+		_connector_node(data, "conn_mg_l", "MG L (5-port)", 20, 148, 210, 64, 5, [prew_l, prew_l]),
+		_connector_node(data, "conn_mg_n", "MG N (5-port)", 240, 148, 210, 64, 5, [prew_n, prew_n]),
+		_connector_node(data, "conn_mg_pe", "MG PE (5-port)", 460, 148, 240, 64, 5, [prew_pe, prew_pe]),
+		_connector_node(data, "conn_tie_l", "Tie L", 25, 244, 150, 58, 2, [tie_pre_l]),
+		_connector_node(data, "conn_tie_n", "Tie N", 185, 244, 150, 58, 2, [tie_pre_n]),
+		_connector_node(data, "conn_tie_pe", "Tie PE", 345, 244, 150, 58, 2, [tie_pre_pe]),
+		_component_node("h4", "component", "house", "House 1", 24, 370, 96, 92, "Microgrid", {"replica": true}),
+		_component_node("h5", "component", "house", "House 2", 130, 370, 96, 92, "Microgrid", {"replica": true}),
+		_component_node("h6", "component", "house", "House 3", 236, 370, 96, 92, "Microgrid", {"replica": true}),
+		_component_node("mg2_bus", "component", "microgrid", "Microgrid 2", 388, 376, 125, 76, "Microgrid", {"replica": true}),
+		_component_node("pcc2", "pcc", "pcc", "Grid tie", 535, 370, 165, 84, "PCC", {"role": "pcc", "replica": true}),
+		_component_node("h7", "component", "house", "House 1", 24, 536, 96, 92, "Microgrid", {"replica": true}),
+		_component_node("h8", "component", "house", "House 2", 130, 536, 96, 92, "Microgrid", {"replica": true}),
+		_component_node("h9", "component", "house", "House 3", 236, 536, 96, 92, "Microgrid", {"replica": true}),
+		_component_node("mg3_bus", "component", "microgrid", "Microgrid 3", 388, 542, 125, 76, "Microgrid", {"replica": true}),
+		_component_node("pcc3", "pcc", "pcc", "Grid tie", 535, 536, 165, 84, "PCC", {"role": "pcc", "replica": true}),
+	]
+	nodes.append_array(_data_layer_nodes())
 	return {
 		"id": "microgrid",
 		"title": "Microgrid",
 		"phase_label": "PHASE 3 OF 3 - MICROGRID + GRID TIE",
 		"difficulty": "main",
-		"subtitle": "Wire the grid backbone once, then watch it replicate.",
-		"intro_text": "Three houses share one microgrid; three microgrids share the utility grid. Wire House 1 and the grid-tie backbone by hand. Once it works, the same pattern repeats across 3 houses per microgrid and 3 microgrids: 27 panels in all.",
-		"real_world": "A house feeder with 3 x 12 AWG lands one conductor per port on a 5-port lever connector (30 A / 600 V). The point of common coupling (PCC) is the single point where the microgrid meets the utility.",
-		"done_text": "Backbone complete. The pattern now repeats across 3 houses per microgrid and 3 microgrids, 27 panels in all, and the snow is melting.",
+		"subtitle": "Wire power and data, then watch it replicate.",
+		"intro_text": "Three houses share one microgrid; three microgrids share the utility grid. Wire House 1 and the grid-tie backbone, then add the controller's data links. The pattern repeats across 27 panels.",
+		"real_world": "A 3 x 12 AWG feeder lands one conductor per port on a 5-port lever connector (30 A / 600 V). At the PCC, power stays on the power wires while low-voltage Ethernet, RS-485 and CAN links carry measurements and commands.",
+		"done_text": "Backbone and data layer complete: 27 panels across 3 microgrids report power and battery limits. Snow is melting.",
+		"telemetry": "PV 3.6 kW · Load 3 x 1.5 kW · Grid export 3.6 kW · Battery 78% · 50 A charge limit · 60.0 Hz",
 		"power_w": float(_panel(data).get("watts", 400.0)) * 9.0,
 		"grid_present": true,
-		"nodes": [
-			_component_node("h1", "component", "house", "House 1", 20, 12, 112, 100, "Microgrid"),
-			_component_node("h2", "component", "house", "House 2", 140, 12, 112, 100, "Microgrid"),
-			_component_node("h3", "component", "house", "House 3", 260, 12, 112, 100, "Microgrid"),
-			_component_node("mg1_bus", "component", "microgrid", "Microgrid 1", 388, 20, 125, 80, "Microgrid"),
-			_component_node("pcc", "pcc", "pcc", "Grid tie (PCC)", 535, 14, 165, 92, "PCC", {"role": "pcc"}),
-			_connector_node(data, "conn_mg_l", "MG L (5-port)", 20, 148, 210, 64, 5, [prew_l, prew_l]),
-			_connector_node(data, "conn_mg_n", "MG N (5-port)", 240, 148, 210, 64, 5, [prew_n, prew_n]),
-			_connector_node(data, "conn_mg_pe", "MG PE (5-port)", 460, 148, 240, 64, 5, [prew_pe, prew_pe]),
-			_connector_node(data, "conn_tie_l", "Tie L", 25, 244, 150, 58, 2, [tie_pre_l]),
-			_connector_node(data, "conn_tie_n", "Tie N", 185, 244, 150, 58, 2, [tie_pre_n]),
-			_connector_node(data, "conn_tie_pe", "Tie PE", 345, 244, 150, 58, 2, [tie_pre_pe]),
-			_component_node("h4", "component", "house", "House 1", 24, 370, 96, 92, "Microgrid", {"replica": true}),
-			_component_node("h5", "component", "house", "House 2", 130, 370, 96, 92, "Microgrid", {"replica": true}),
-			_component_node("h6", "component", "house", "House 3", 236, 370, 96, 92, "Microgrid", {"replica": true}),
-			_component_node("mg2_bus", "component", "microgrid", "Microgrid 2", 388, 376, 125, 76, "Microgrid", {"replica": true}),
-			_component_node("pcc2", "pcc", "pcc", "Grid tie", 535, 370, 165, 84, "PCC", {"role": "pcc", "replica": true}),
-			_component_node("h7", "component", "house", "House 1", 24, 536, 96, 92, "Microgrid", {"replica": true}),
-			_component_node("h8", "component", "house", "House 2", 130, 536, 96, 92, "Microgrid", {"replica": true}),
-			_component_node("h9", "component", "house", "House 3", 236, 536, 96, 92, "Microgrid", {"replica": true}),
-			_component_node("mg3_bus", "component", "microgrid", "Microgrid 3", 388, 542, 125, 76, "Microgrid", {"replica": true}),
-			_component_node("pcc3", "pcc", "pcc", "Grid tie", 535, 536, 165, 84, "PCC", {"role": "pcc", "replica": true}),
-		],
+		"board_size": [720, 970],
+		"nodes": nodes,
 		"cables": [
 			{
 				"id": "house_feeder",
@@ -546,6 +592,10 @@ static func microgrid(data: RefCounted) -> Dictionary:
 					_conductor(data, "ac_pe", 12, 0.0, false, "conn_tie_pe"),
 				],
 			},
+			_data_cable(data, "data_ctrl_inv", "Ethernet data cable (controller to inverter)", "ethernet", "controller", "inverter"),
+			_data_cable(data, "data_inv_bat", "CAN data cable (inverter to battery BMS)", "can", "inverter", "battery"),
+			_data_cable(data, "data_inv_pcc", "RS-485 data cable (inverter to smart meter)", "rs485", "inverter", "pcc"),
+			_data_cable(data, "data_ctrl_relay", "Ethernet data cable (controller to House 1 relay)", "ethernet", "controller", "h1"),
 		],
 		"steps": [
 			{
@@ -587,6 +637,38 @@ static func microgrid(data: RefCounted) -> Dictionary:
 				"connectors": ["conn_tie_l", "conn_tie_n", "conn_tie_pe"],
 				"instruction": "Tap any grid-tie splice: line, neutral and protective earth seat one by one and each lever closes.",
 				"term": "Lever connector",
+			},
+			{
+				"action": "route",
+				"cable": "data_ctrl_inv",
+				"source": "controller",
+				"target": "inverter",
+				"instruction": "Drag the Ethernet cable from the microgrid controller to the hybrid inverter. It carries status, setpoints and capacity limits, not power.",
+				"term": "Ethernet (RJ45)",
+			},
+			{
+				"action": "route",
+				"cable": "data_inv_bat",
+				"source": "inverter",
+				"target": "battery",
+				"instruction": "Drag the CAN cable from the inverter to the battery BMS: it reports state of charge and charge/discharge current limits.",
+				"term": "CAN bus",
+			},
+			{
+				"action": "route",
+				"cable": "data_inv_pcc",
+				"source": "inverter",
+				"target": "pcc",
+				"instruction": "Drag the RS-485 cable from the inverter to the smart meter at the PCC for grid power, voltage and frequency.",
+				"term": "RS-485",
+			},
+			{
+				"action": "route",
+				"cable": "data_ctrl_relay",
+				"source": "controller",
+				"target": "h1",
+				"instruction": "Drag the second Ethernet cable from the controller to House 1's smart load relay so it can connect or curtail the house.",
+				"term": "Ethernet (RJ45)",
 			},
 			{
 				"action": "switch",
@@ -716,7 +798,7 @@ static func deep_heater(data: RefCounted) -> Dictionary:
 				"wire_ampacity_a": 25.0,
 				"load_current_a": current,
 				"continuous": true,
-				"instruction": "Tap the AC breaker, then choose 15 A, 20 A or 30 A. It must cover %.1f A after the 125%% margin and must not exceed the wire's 25 A ampacity." % (current * 1.25),
+				"instruction": "Choose 15 A, 20 A or 30 A: cover %.1f A after the 125%% margin, within 25 A wire." % (current * 1.25),
 				"term": "Breaker",
 			},
 			{
@@ -797,7 +879,7 @@ static func deep_house(data: RefCounted) -> Dictionary:
 			"wire_ampacity_a": 25.0,
 			"load_current_a": heater_current,
 			"continuous": true,
-			"instruction": "Tap the AC breaker, then choose 15 A, 20 A or 30 A for the %.1f A continuous heater on 12 AWG wire." % heater_current,
+			"instruction": "Choose 15, 20 or 30 A: cover %.1f A after 125%% margin, within 12 AWG's 25 A." % (heater_current * 1.25),
 			"term": "Breaker",
 		},
 		(base["steps"] as Array)[8],
@@ -821,13 +903,13 @@ static func deep_house(data: RefCounted) -> Dictionary:
 	]
 	return {
 		"id": "deep_house",
-		"title": "Deep House",
-		"phase_label": "DEEP WIRING - ONE HOUSE",
+		"title": "Complete House Backup",
+		"phase_label": "DEEP WIRING - COMPLETE HOUSE BACKUP",
 		"difficulty": "deep",
 		"subtitle": "Complete single-line: string, inverter, battery, breaker, AC load.",
 		"intro_text": "Wire a complete house backup from end to end: three panels in series, the DC isolator, the hybrid inverter, the battery, a correctly sized AC breaker and the heater with line, neutral and protective earth.",
 		"real_world": "A hybrid inverter has separate PV DC inputs, battery terminals and an AC output, each labelled. Real installs add a DC isolator, an AC breaker and a bonded earth on every circuit.",
-		"done_text": "Deep house complete: string, isolation, inverter, battery, breaker and grounded AC load all check out. Snow is melting.",
+		"done_text": "House backup complete: string, isolation, inverter, battery, breaker and grounded AC load all check out. Snow is melting.",
 		"power_w": 1200.0,
 		"grid_present": true,
 		"nodes": nodes,
@@ -844,32 +926,36 @@ static func deep_microgrid(data: RefCounted) -> Dictionary:
 	var prew_l := _conductor(data, "ac_line", 12, feeder_current, true)
 	var prew_n := _conductor(data, "ac_neutral", 12, feeder_current, true)
 	var prew_pe := _conductor(data, "ac_pe", 12, 0.0, false)
+	var nodes: Array = [
+		_component_node("h1", "component", "house", "House 1", 20, 14, 112, 100, "Microgrid", {"house_breaker": "br_h1"}),
+		_component_node("h2", "component", "house", "House 2", 140, 14, 112, 100, "Microgrid", {"house_breaker": "br_h2"}),
+		_component_node("h3", "component", "house", "House 3", 260, 14, 112, 100, "Microgrid", {"house_breaker": "br_h3"}),
+		_component_node("mg_bus", "component", "microgrid", "Microgrid", 500, 18, 190, 88, "Microgrid"),
+		_component_node("br_h1", "breaker", "breaker", "House 1\nbreaker", 20, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
+		_component_node("br_h2", "breaker", "breaker", "House 2\nbreaker", 140, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
+		_component_node("br_h3", "breaker", "breaker", "House 3\nbreaker", 260, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
+		_component_node("pcc", "pcc", "pcc", "Grid tie (PCC)\nclosed", 500, 134, 190, 72, "PCC", {"role": "pcc", "data_ports": {"rs485": 1}}),
+		_component_node("transfer", "switch", "transfer", "Transfer switch", 500, 232, 190, 66, "Islanding", {"role": "transfer", "data_ports": {"ethernet": 1}}),
+		_connector_node(data, "conn_tie_l", "Tie L", 25, 340, 200, 64, 2, [prew_l]),
+		_connector_node(data, "conn_tie_n", "Tie N", 250, 340, 200, 64, 2, [prew_n]),
+		_connector_node(data, "conn_tie_pe", "Tie PE", 475, 340, 210, 64, 2, [prew_pe]),
+	]
+	nodes.append_array(_data_layer_nodes())
 	return {
 		"id": "deep_microgrid",
 		"title": "Deep Microgrid",
 		"phase_label": "DEEP WIRING - ISLANDING",
 		"difficulty": "deep",
 		"subtitle": "A grid outage: keep three houses running safely.",
-		"intro_text": "The utility grid has just failed. Close each house breaker to connect the houses to the microgrid node, route the feeder to the point of common coupling, open the PCC so nothing energizes the dead grid, and switch to islanded mode.",
-		"real_world": "During an outage a transfer switch disconnects the grid at the PCC and feeds the building from its own source, so the microgrid runs as an island without back-feeding the dead line.",
-		"done_text": "Islanded and stable: three houses stay powered and heat their snow while the utility grid is down.",
+		"intro_text": "The utility grid has just failed. Close each house breaker, route the feeder to the point of common coupling, add the controller's data links, open the PCC so nothing energizes the dead grid, and switch to islanded mode.",
+		"real_world": "During an outage a transfer switch disconnects the grid at the PCC and feeds the building from its own source, preventing back-feed. Low-voltage data links carry power and battery limits and command the switch.",
+		"done_text": "Islanded and stable: three houses stay powered and snow melts while the data layer reports 60.0 Hz and the battery limit.",
+		"telemetry": "PV 3.6 kW · Load 3 x 1.5 kW · Grid 0 W (outage) · Battery 82% · 50 A charge limit · Islanded 60.0 Hz",
 		"power_w": 3600.0,
 		"grid_present": false,
 		"initial_switches": {"pcc": true},
-		"nodes": [
-			_component_node("h1", "component", "house", "House 1", 20, 14, 112, 100, "Microgrid", {"house_breaker": "br_h1"}),
-			_component_node("h2", "component", "house", "House 2", 140, 14, 112, 100, "Microgrid", {"house_breaker": "br_h2"}),
-			_component_node("h3", "component", "house", "House 3", 260, 14, 112, 100, "Microgrid", {"house_breaker": "br_h3"}),
-			_component_node("mg_bus", "component", "microgrid", "Microgrid", 500, 18, 190, 88, "Microgrid"),
-			_component_node("br_h1", "breaker", "breaker", "House 1\nbreaker", 20, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
-			_component_node("br_h2", "breaker", "breaker", "House 2\nbreaker", 140, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
-			_component_node("br_h3", "breaker", "breaker", "House 3\nbreaker", 260, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
-			_component_node("pcc", "pcc", "pcc", "Grid tie (PCC)\nclosed", 500, 134, 190, 72, "PCC", {"role": "pcc"}),
-			_component_node("transfer", "switch", "transfer", "Transfer switch", 500, 232, 190, 66, "Islanding", {"role": "transfer"}),
-			_connector_node(data, "conn_tie_l", "Tie L", 25, 340, 200, 64, 2, [prew_l]),
-			_connector_node(data, "conn_tie_n", "Tie N", 250, 340, 200, 64, 2, [prew_n]),
-			_connector_node(data, "conn_tie_pe", "Tie PE", 475, 340, 210, 64, 2, [prew_pe]),
-		],
+		"board_size": [720, 970],
+		"nodes": nodes,
 		"cables": [
 			{
 				"id": "tie_feeder",
@@ -882,6 +968,10 @@ static func deep_microgrid(data: RefCounted) -> Dictionary:
 					_conductor(data, "ac_pe", 12, 0.0, false, "conn_tie_pe"),
 				],
 			},
+			_data_cable(data, "data_ctrl_inv", "Ethernet data cable (controller to inverter)", "ethernet", "controller", "inverter"),
+			_data_cable(data, "data_inv_bat", "CAN data cable (inverter to battery BMS)", "can", "inverter", "battery"),
+			_data_cable(data, "data_inv_pcc", "RS-485 data cable (inverter to smart meter)", "rs485", "inverter", "pcc"),
+			_data_cable(data, "data_ctrl_transfer", "Ethernet data cable (controller to transfer switch)", "ethernet", "controller", "transfer"),
 		],
 		"steps": [
 			{
@@ -930,6 +1020,38 @@ static func deep_microgrid(data: RefCounted) -> Dictionary:
 				"connectors": ["conn_tie_l", "conn_tie_n", "conn_tie_pe"],
 				"instruction": "Tap any tie splice: line, neutral and protective earth seat one by one and each lever closes.",
 				"term": "Lever connector",
+			},
+			{
+				"action": "route",
+				"cable": "data_ctrl_inv",
+				"source": "controller",
+				"target": "inverter",
+				"instruction": "Drag the Ethernet cable from the microgrid controller to the hybrid inverter. It carries status, setpoints and capacity limits, not power.",
+				"term": "Ethernet (RJ45)",
+			},
+			{
+				"action": "route",
+				"cable": "data_inv_bat",
+				"source": "inverter",
+				"target": "battery",
+				"instruction": "Drag the CAN cable from the inverter to the battery BMS: it reports state of charge and charge/discharge current limits.",
+				"term": "CAN bus",
+			},
+			{
+				"action": "route",
+				"cable": "data_inv_pcc",
+				"source": "inverter",
+				"target": "pcc",
+				"instruction": "Drag the RS-485 cable from the inverter to the smart meter at the PCC for grid power, voltage and frequency.",
+				"term": "RS-485",
+			},
+			{
+				"action": "route",
+				"cable": "data_ctrl_transfer",
+				"source": "controller",
+				"target": "transfer",
+				"instruction": "Drag the second Ethernet cable from the controller to the transfer switch so the controller can command islanded mode.",
+				"term": "Ethernet (RJ45)",
 			},
 			{
 				"action": "switch",

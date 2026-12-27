@@ -2,6 +2,7 @@ extends RefCounted
 ## Deterministic state machine for one wiring workshop level.
 ## Pure logic: no nodes, no rendering. The board view and headless tests drive it.
 
+const DataLayer := preload("res://core/data_layer.gd")
 const Electrical := preload("res://core/electrical.gd")
 const Snow := preload("res://core/snow.gd")
 
@@ -159,8 +160,23 @@ func route_to(destination_id: String) -> Dictionary:
 		return _fail("already_done", "All steps are complete.")
 	if str(step.get("action", "")) != "route":
 		return _fail("wrong_action", "The next move is not routing a cable. Follow the yellow highlight.")
+	var cable: Dictionary = find_cable(str(step.get("cable", "")))
+	var cable_id := str(step.get("cable", ""))
+	if DataLayer.is_data_cable(cable):
+		var source_id := str(step.get("source", ""))
+		if destination_id != str(step.get("target", "")):
+			var wrong := DataLayer.validate_link(cable, source_id, destination_id, routed, level.get("cables", []), nodes)
+			if not wrong["ok"]:
+				last_error = wrong
+				return wrong
+			return _fail("wrong_target", "That is not where this data cable goes. Follow the yellow highlight and read the instruction.", str(DataLayer.media_spec(str(cable.get("data_media", ""))).get("term", "Data link")))
+		var check := DataLayer.validate_link(cable, source_id, destination_id, routed, level.get("cables", []), nodes)
+		if not check["ok"]:
+			last_error = check
+			return check
+		routed[cable_id] = true
+		return _ok()
 	if destination_id != str(step.get("target", "")):
-		var cable: Dictionary = cables.get(str(step.get("cable", "")), find_cable(str(step.get("cable", ""))))
 		if not cable.is_empty() and _can_explain_wrong_target(cable, destination_id):
 			return last_error
 		return _fail(
@@ -168,7 +184,6 @@ func route_to(destination_id: String) -> Dictionary:
 			"That is not where this cable goes. Follow the yellow highlight and read the instruction.",
 			"Lever connector"
 		)
-	var cable_id := str(step.get("cable", ""))
 	routed[cable_id] = true
 	return _ok()
 
@@ -183,6 +198,8 @@ func find_cable(cable_id: String) -> Dictionary:
 func _can_explain_wrong_target(cable: Dictionary, destination_id: String) -> bool:
 	# If the destination is a lever connector, try seating the cable's first conductor:
 	# a real rule violation (mixed voltage class, polarity, overload) is worth explaining.
+	if DataLayer.is_data_cable(cable):
+		return false
 	var target_conn: Variant = connectors.get(destination_id, null)
 	if destination_id == "" or target_conn == null:
 		return false
@@ -399,6 +416,47 @@ func all_thawed() -> bool:
 	return Snow.all_thawed(snow_zones)
 
 
+func data_links() -> Array:
+	var out: Array = []
+	for raw in level.get("cables", []):
+		var cable: Dictionary = raw
+		if not DataLayer.is_data_cable(cable):
+			continue
+		var cable_id := str(cable.get("id", ""))
+		if not bool(routed.get(cable_id, false)):
+			continue
+		var spec := DataLayer.media_spec(str(cable.get("data_media", "")))
+		out.append({
+			"id": cable_id,
+			"media": str(cable.get("data_media", "")),
+			"media_name": str(cable.get("data_media_name", spec.get("name", ""))),
+			"tag": str(cable.get("data_tag", spec.get("tag", ""))),
+			"from": str(cable.get("from", "")),
+			"to": str(cable.get("to", "")),
+			"label": str(cable.get("label", "")),
+		})
+	return out
+
+
+func data_cable_count() -> int:
+	var total := 0
+	for raw in level.get("cables", []):
+		if DataLayer.is_data_cable(raw as Dictionary):
+			total += 1
+	return total
+
+
+func data_links_complete() -> bool:
+	var total := data_cable_count()
+	return total > 0 and data_links().size() == total
+
+
+func telemetry_text() -> String:
+	if not data_links_complete():
+		return ""
+	return str(level.get("telemetry", ""))
+
+
 func summary() -> Dictionary:
 	return {
 		"level": str(level.get("id", "")),
@@ -408,4 +466,6 @@ func summary() -> Dictionary:
 		"power_w": power_w,
 		"snow_fraction": snow_fraction(),
 		"elapsed_s": elapsed_s,
+		"data_links": data_links(),
+		"telemetry_text": telemetry_text(),
 	}

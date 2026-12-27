@@ -12,11 +12,11 @@ This document describes **what** the game does: its states, rules, inputs and ou
 | Targets | Mobile Web and Desktop Web (single-threaded Web build), native desktop for development |
 | Autoloads | `AppState` (`autoload/AppState.gd`), `Settings` (`autoload/GameSettings.gd`), `Glossary`, `Sfx` |
 | Input actions | `interact` (Space), `cancel` (Escape), `restart` (R), `skip` (Enter); pointer = mouse or touch |
-| Version | `game/core/game_info.gd` `VERSION`, shown on the title screen (`v0.2.0`) |
+| Version | `game/core/game_info.gd` `VERSION`, shown on the title screen (`v0.3.0`) |
 
 The game stores no personal data and makes no network calls at runtime. Settings are in memory for the session (persistent storage may be added without changing the contract below).
 
-## Title screen and shell (v0.2.x)
+## Title screen and shell (v0.3.x)
 
 - Shows the title "Cold Start: Winter Microgrid Workshop", tagline, version and the disclaimer "training aid, not electrical code".
 - **Start the Workshop** starts the three-phase main path at First Light. **Deep Wiring** opens the menu for the four deep modes. **Settings** and **About & Legal** open their panels.
@@ -32,15 +32,16 @@ The game stores no personal data and makes no network calls at runtime. Settings
 ## Glossary contract
 
 - Every technical name displayed in the game resolves to a glossary entry `{term, definition, why}` in `Glossary` (autoload) and is shown in a tooltip or the glossary drawer. Lookup is case-insensitive.
-- Entries in v0.2.x (27): PV, solar panel, microgrid, lever connector, port, conductor, AWG, polarity, series wiring, inverter, hybrid inverter, battery, load, heater, breaker, PV string, utility grid, point of common coupling, islanding, grounding and bonding, PV cable coupler, DC isolator, transfer switch, continuous load, ampacity, junction box and strip length. `docs/RESEARCH.md` lists further terms for later expansion.
+- Entries in v0.3.x (35): PV, solar panel, microgrid, lever connector, port, conductor, AWG, polarity, series wiring, inverter, hybrid inverter, battery, load, heater, breaker, PV string, utility grid, point of common coupling, islanding, grounding and bonding, PV cable coupler, DC isolator, transfer switch, continuous load, ampacity, junction box, strip length, data link, Ethernet (RJ45), RS-485 (Modbus RTU), CAN bus, telemetry, microgrid controller, smart meter and battery management system (BMS). `docs/RESEARCH.md` lists further terms for later expansion.
 
 ## Interaction contract
 
 - Clickable and tappable targets have a minimum size of 88 x 88 screen pixels (portrait 720 wide), including after camera zoom (`88 / zoom` in board space).
 - **Only relevant features are active.** The board accepts input only on the current step's actionable nodes (`WorkshopState.actionable_nodes()`): both ends for a cable route, the named connector, the connector group, the switch or the breaker. Non-active nodes are dimmed to half alpha and ignore taps; once a level is complete the board accepts no input. Intro, pause, why and results overlays expose only their own buttons; the bottom bar and instruction card hide behind results modals; `Why?` hides when no term applies; breaker buttons appear only on breaker steps.
-- **Camera.** The 720 x 760 board is drawn through a camera transform (`game/core/view_frame.gd`, zoom range 0.75 to 1.15). Each step frames the union of active target rectangles plus padding, clamped to the board; completion frames the whole board. Dragging empty board background pans when content overflows the view; the mouse wheel zooms on desktop; a `Recenter` chip appears only after a manual pan. Camera moves tween smoothly and become instant with `Reduced motion`. The board clips its drawing to its viewport rectangle.
+- **Camera.** The board is drawn through a camera transform (`game/core/view_frame.gd`, zoom range 0.75 to 1.15). `microgrid` and `deep_microgrid` declare `board_size: [720, 970]` so a data band sits below the power layout; other levels use 720 x 760. Each step frames the union of active target rectangles plus padding, clamped to the board; completion frames the whole board. Dragging empty board background pans when content overflows the view; the mouse wheel zooms on desktop; a `Recenter` chip appears only after a manual pan. Camera moves tween smoothly and become instant with `Reduced motion`. The board clips its drawing to its viewport rectangle.
 - The next expected target is outlined with a slow-blinking yellow rounded highlight (about 2 second period, smooth fade, no strobing). With `Reduced motion` on, the outline is steady.
-- A text instruction card is always visible and states the next move in one sentence.
+- A text instruction card is always visible and states the next move in one sentence. On a breaker step the card shows a `Breaker rating - choose one:` prompt and three 140 x 88 px rating buttons from the moment the step starts; tapping the breaker keeps the buttons visible and a wrong choice hides them until the breaker is tapped again. Other breaker copy stays within two lines at 115% text.
+- Route steps for data cables highlight their source and target components just like power cables. Data cables draw as thin tagged links (`ETH`, `RS-485`, `CAN`), not as power bundles; the data monitor shows offline/online status and telemetry once all four links are routed.
 - Wrong active actions never end the run silently: the game explains the physical reason (for example reversed polarity, AC wire in a DC connector, wire gauge too small for the current, too many conductors in one port) and names the glossary term. Non-active taps are ignored without an error.
 - Component placement is never a player step.
 - Routing a wrapped or lashed cable is a single drag of one cable object (tap-tap is also accepted). Connecting a cable or 2-port or 5-port wire group to a lever connector animates every conductor of that group seating one by one, in order, followed by the lever closing. `skip` (Enter) or a tap completes the animation immediately.
@@ -85,6 +86,14 @@ Rules enforced by `game/core/` and covered by unit tests:
 8. Grid-tied operation requires the point of common coupling closed and the grid present. When the utility grid is absent, the transfer to islanded mode must be explicit; accidental energizing of the grid connection is a fault.
 9. Values (panel Vmp/Imp, heater watts, breaker ratings, connector ratings, ampacity table) live in data tables under `game/core/data/` with a source note; code never hard-codes a number that the table owns.
 
+## Data-layer contract
+
+- `game/core/data/comms.json` defines three low-voltage media: `ethernet` (RJ45, tag `ETH`), `rs485` (Modbus RTU, tag `RS-485`) and `can` (tag `CAN`); every media has `carries_power: false` and a glossary definition/why.
+- `microgrid` and `deep_microgrid` each have four data cables and four route steps: controller -> inverter (Ethernet), inverter -> battery BMS (CAN), inverter -> PCC smart meter (RS-485), and controller -> House 1 relay (microgrid) or controller -> transfer switch (deep_microgrid) (Ethernet). Data cables have no `conductors`, gauge, ampacity or lever seats and never alter `power_w`, snow melt or electrical checks.
+- `WorkshopState.route_to` validates data cables through `game/core/data_layer.gd`: target must be a node with a matching `data_ports` jack, one cable per jack, media must match, and lever connectors or power-only nodes are rejected with a `data_not_power`/`wrong_data_media`/`data_port_full` explanation; invalid routes do not advance the step.
+- `WorkshopState.data_links()`, `data_links_complete()` and `telemetry_text()` expose active links and representative telemetry. The board data monitor reads `Data offline` until all links are routed, then `Data online` with the level's power/capacity/frequency line; the results modal adds `Data: <telemetry>` when present.
+- Data ports are drawn as tagged pills on controller (Ethernet x2), inverter (Ethernet, RS-485, CAN), battery BMS (CAN), PCC (RS-485), House 1 relay (Ethernet) and transfer switch (Ethernet). `data_monitor` is non-interactive decor and is not dimmed or hit-tested.
+
 ## Snow-melt contract
 
 - Delivered power from correct, closed circuits accumulates as heat per snow zone in fixed simulation steps (deterministic, no physics engine).
@@ -98,14 +107,14 @@ Rules enforced by `game/core/` and covered by unit tests:
 | --- | --- | --- |
 | 1. First Light | Panel `PV+`/`PV-` leads into a 2-port lever connector to the wall circuit; polarity check | Small snow patch melts; first light on |
 | 2. House Backup | 3 panels in series, DC isolator, hybrid inverter, battery, AC load panel, heater load | House backup runs; snow over the house melts |
-| 3. Microgrid | House feeder, microgrid node, point of common coupling and grid-tie disconnect; then the taught pattern replicates across 3 houses per grid and 3 microgrids (27 panels) | Animated replication and grid power flow; snow across all three microgrids melts |
+| 3. Microgrid | House feeder, microgrid node, point of common coupling and grid-tie disconnect; Ethernet/RS-485/CAN data links from controller, inverter, battery BMS, smart meter and House 1 relay; then the taught pattern replicates across 3 houses per grid and 3 microgrids (27 panels) | Animated replication and grid power flow; data monitor reports telemetry; snow across all three microgrids melts |
 
 ## Deep modes
 
 - **Deep solar panel:** panel leads and polarity, stringing one panel to the next (PV+ to PV-, PV- to PV+ as the string requires), connector port and rating check.
-- **Deep heater load:** breaker, line, neutral, protective earth, wire gauge versus continuous heater current, lever connector, ground path.
-- **Deep house:** complete single-line from three panels in series through DC isolator and hybrid inverter to battery, AC panel, grounding and heater load.
-- **Deep microgrid:** three houses with per-house breaker or disconnect, feeder, grid-tie point and explicit islanding transfer.
+- **Deep heater load:** breaker rating prompt/buttons, line, neutral, protective earth, wire gauge versus continuous heater current, lever connector, ground path.
+- **Complete House Backup** (internal id `deep_house`): complete single-line from three panels in series through DC isolator and hybrid inverter to battery, AC panel, grounding and heater load.
+- **Deep Microgrid:** three houses with per-house breaker or disconnect, feeder, grid-tie point, Ethernet/RS-485/CAN data links to controller/inverter/battery/PCC/transfer switch and explicit islanding transfer.
 
 Each deep mode uses the same rules engine and ends in an explanatory summary.
 
@@ -119,4 +128,4 @@ Each deep mode uses the same rules engine and ends in an explanatory summary.
 
 ## Version compatibility
 
-- Version 0.2.x covers the title shell, workshop, seven levels, SI units, active-target relevance gating, board camera, lit house states and full-game browser interaction E2E in the same project layout. Data tables are versioned by the `version` field in `game/core/data/*.json`.
+- Version 0.3.x covers the title shell, workshop, seven levels, SI units, active-target relevance gating, board camera, lit house states, breaker rating prompt, Complete House Backup wording, Ethernet/RS-485/CAN data layer, generated lever sprites and full-game browser interaction E2E in the same project layout. Data tables are versioned by the `version` field in `game/core/data/*.json` (electrical and comms both `0.3.0`).

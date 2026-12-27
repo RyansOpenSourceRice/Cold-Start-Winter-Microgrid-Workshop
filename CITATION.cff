@@ -9,7 +9,7 @@ authors:
 license: Apache-2.0
 repository-code: "https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop"
 url: "https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop"
-version: 0.2.0
+version: 0.3.0
 date-released: "2026-12-27"
 keywords:
   - godot

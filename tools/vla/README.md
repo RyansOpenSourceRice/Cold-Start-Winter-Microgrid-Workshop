@@ -40,7 +40,7 @@ as model-driven vision-language-action skill.
   (comprehension, terminology, instruction, motivation, feedback, missing
   affordance). Record findings as categorized WHY/WHAT gaps.
 - `REAL_WORLD_PROMPT.md`: the real-world emulation question for the same
-  evidence. The recorded v0.2.0 answer is in
+  evidence. The recorded v0.3.0 answer and v0.3.0 WHY/WHAT addendum are in
   `docs/VLA_EMULATION_ASSESSMENT.md`.
 
 ## Evaluation rule

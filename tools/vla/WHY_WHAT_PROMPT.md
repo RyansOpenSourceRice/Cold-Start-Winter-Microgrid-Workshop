@@ -20,10 +20,19 @@ For each level and step, answer from the player's point of view:
    shows? If not, what why-gap is missing?
 3. **TERMS:** Which technical names or printed ratings were unclear before a
    tooltip or glossary lookup? Which tooltip/glossary entry would you need?
+   Include the breaker rating prompt (`15 A`, `20 A`, `30 A`) and the data
+   layer tags (`ETH`, `RS-485`, `CAN`) as you encounter them.
 4. **ERROR RECOVERY:** After an error or rejected choice, do you know why it was
    rejected and what to do differently? Does the feedback explain the what or
-   only say no?
-5. **TRANSFER:** What would you still not know how to do on a real bench even
+   only say no? Check the undersized 15 A breaker choice and trying to land a
+   data cable on a lever connector or power-only node.
+5. **DATA LAYER:** Why does the microgrid controller need Ethernet, RS-485 and
+   CAN links in addition to power conductors? What do the telemetry values
+   (`PV`, load, grid export, battery `%`, charge limit, frequency) tell the
+   controller, and why must data links never land on a lever connector? Does
+   the game explain that data carries measurements and commands, not load
+   current?
+6. **TRANSFER:** What would you still not know how to do on a real bench even
    after finishing the level? Do not claim physical skill from screen actions;
    use `REAL_WORLD_PROMPT.md` for the real-world emulation answer.
 

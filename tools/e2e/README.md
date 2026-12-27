@@ -7,10 +7,11 @@ respond, captures a screenshot after every action to `artifacts/browser-e2e/`,
 and writes `browser-e2e-summary.json`.
 
 It verifies functional runtime behavior only: console/page errors, canvas size,
-level completion order, SI power text, house states, control visibility and
-relevance gating, camera behavior and snow thaw. It is **not** a VLA evaluation;
-VLA evaluation is a separate action for WHY and WHAT comprehension, instruction
-and conceptual gaps (see `../vla/README.md`).
+level completion order, SI power text, house states, breaker prompt and 88 px
+rating buttons, Complete House Backup wording, data links/media/telemetry,
+control visibility and relevance gating, camera behavior and snow thaw. It is
+**not** a VLA evaluation; VLA evaluation is a separate action for WHY and WHAT
+comprehension, instruction and conceptual gaps (see `../vla/README.md`).
 
 ## Run
 
@@ -30,23 +31,29 @@ CI installs the standard Godot 4.8 build as `godot` and runs this script in the
 2. **House Backup**: three series links, inverter, battery, AC heater, splices,
    thaw and result.
 3. **Microgrid**: house feeder, three 5-port connectors, tie feeder, tie group,
-   PCC, replication; all nine houses must report `powered` and show lit
-   windows; HUD/results must show `Power 3.6 kW`.
-4. **Deep Wiring menu**: Deep Solar Panel, Deep Heater Load (with a wrong 15 A
-   breaker choice rejected before 20 A is chosen), Deep House, and Deep
-   Microgrid (houses go `off -> connected -> powered`; PCC opened, transfer
-   switch closed). Every level thaws snow and shows its result.
+   four data links (controller/inverter Ethernet, inverter/battery CAN,
+   inverter/PCC RS-485, controller/House 1 relay Ethernet), PCC, replication;
+   all nine houses must report `powered` and show lit windows; results must show
+   `Power 3.6 kW` and a `Data:` telemetry line with all three media.
+4. **Deep Wiring menu**: Deep Solar Panel, Deep Heater Load (breaker prompt and
+   three 88 px buttons visible immediately; wrong 15 A choice rejected before
+   20 A is chosen), Complete House Backup (label/intro/done/results checked
+   against `Deep House`), and Deep Microgrid (houses go
+   `off -> connected -> powered`; four data links; PCC opened, transfer switch
+   closed; islanded telemetry). Every level thaws snow and shows its result.
 
 ## Read-only browser E2E feed
 
 The page URL must contain `e2e=1` (the runner opens `index.html?e2e=1`). On Web
 only, `Main.gd` publishes `window.__coldStartE2E` when the snapshot changes:
-screen, level id, step index/action/instruction, HUD power and melt text,
-visible button rectangles, active board-target rectangles in 720 x 1280 screen
-coordinates (already transformed by the board camera), house states/rects, last
-error, `camera_settled` and camera offset/zoom/Recenter state. It only reports
-state; it never injects input and has no effect on normal play. Playwright clicks
-and drags at the reported coordinates.
+screen, level id, step index/action/cable/instruction, HUD power and melt text,
+visible button rectangles, breaker prompt/options, active board-target
+rectangles in 720 x 1280 screen coordinates (already transformed by the board
+camera), house states/rects, data link count/media list, `data_layer_complete`,
+`telemetry_text`, last error, `camera_settled` and camera
+offset/zoom/Recenter state. It only reports state; it never injects input and
+has no effect on normal play. Playwright clicks and drags at the reported
+coordinates.
 
 ## Outputs
 
@@ -54,7 +61,8 @@ and drags at the reported coordinates.
   `*-houses-off.png`, `*-connected.png`, `*-complete-lit.png` and
   `*-breaker-options.png` / `*-breaker-rejected.png` evidence)
 - `artifacts/browser-e2e/browser-e2e-summary.json`: completion list, units seen,
-  house evidence, checks, failures, screenshot list, log/page errors.
+  house evidence, data evidence, checks, failures, screenshot list, log/page
+  errors. The v0.3.0 run records 97 action steps/screens.
 
 ## Separate VLA evaluation
 

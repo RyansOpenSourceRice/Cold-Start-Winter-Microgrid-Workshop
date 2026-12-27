@@ -1,0 +1,38 @@
+{
+  "version": "0.3.0",
+  "media": [
+    {
+      "id": "ethernet",
+      "name": "Ethernet (RJ45)",
+      "short_name": "Ethernet",
+      "tag": "ETH",
+      "connector": "RJ45 jack",
+      "colour_hex": "#35b6c9",
+      "carries_power": false,
+      "definition": "A low-voltage network cable with RJ45 plugs used to connect controllers, gateways, smart meters and inverters.",
+      "why": "Ethernet carries digital measurements and commands between devices; it never replaces the AC or DC power conductors. Power over Ethernet can run small network devices, not household loads."
+    },
+    {
+      "id": "rs485",
+      "name": "RS-485 (Modbus RTU)",
+      "short_name": "RS-485",
+      "tag": "RS-485",
+      "connector": "RS-485 terminal",
+      "colour_hex": "#6b8cff",
+      "carries_power": false,
+      "definition": "A low-voltage serial field bus commonly used for Modbus RTU links between an inverter, controller and smart meter.",
+      "why": "It reports power, voltage, frequency and setpoints as data; it does not carry load current."
+    },
+    {
+      "id": "can",
+      "name": "CAN bus",
+      "short_name": "CAN",
+      "tag": "CAN",
+      "connector": "CAN terminal",
+      "colour_hex": "#b07cff",
+      "carries_power": false,
+      "definition": "A low-voltage field bus commonly used between a battery management system and an inverter.",
+      "why": "CAN carries battery state of charge, temperature and charge or discharge current limits so the inverter can stay within the battery's capacity."
+    }
+  ]
+}

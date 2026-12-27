@@ -111,6 +111,19 @@ func test_ampacity_order_and_14_awg_cap() -> String:
 	return ""
 
 
+func test_comms_table_lists_low_voltage_media_only() -> String:
+	var data: RefCounted = Data.new()
+	if not data.is_valid():
+		return "data invalid"
+	if data.media.size() != 3:
+		return "expected 3 comms media, got %d" % data.media.size()
+	for raw in data.media.values():
+		var spec: Dictionary = raw
+		if bool(spec.get("carries_power", true)):
+			return "comms media %s must not carry power" % str(spec.get("id", ""))
+	return ""
+
+
 func test_breakers_include_twenty_amp_ac() -> String:
 	var data: RefCounted = Data.new()
 	if not data.is_valid():

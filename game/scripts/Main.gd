@@ -429,11 +429,15 @@ func _show_results(level_id: String, summary: Dictionary) -> void:
 	var is_last_main := is_main and _main_index >= main_ids.size() - 1
 	var heading := "Microgrid online" if is_last_main else ("Lesson complete" if is_main else "Deep dive complete")
 	_open_modal(heading)
-	_set_modal_bounds(true)
+	_modal.offset_top = 230
+	_modal.offset_bottom = -470
 	_add_modal_text(str(level_meta.get("title", "")) + " - " + str(level.get("done_text", "")), 21, Color(0.88, 0.93, 0.98))
 	var melt_percent := int(round((1.0 - float(summary.get("snow_fraction", 1.0))) * 100.0))
 	var seconds := int(float(summary.get("elapsed_s", 0.0)))
 	_add_modal_text("Power %s   -   Snow melted %d%%   -   Time %02d:%02d" % [Units.format_power(float(summary.get("power_w", 0.0))), melt_percent, floori(float(seconds) / 60.0), seconds % 60], 24, Color(0.97, 0.79, 0.28))
+	var telemetry := str(summary.get("telemetry_text", ""))
+	if telemetry.strip_edges() != "":
+		_add_modal_text("Data: " + telemetry, 20, Color(0.62, 0.88, 0.96))
 	if is_main and not is_last_main:
 		var next_meta: Dictionary = Levels.meta(str(main_ids[_main_index + 1]))
 		_add_modal_button("NextButton", "Next: " + str(next_meta.get("title", "Next")), Color(0.97, 0.79, 0.28), Color(0.08, 0.1, 0.14), func() -> void: _start_main(_main_index + 1))
@@ -575,6 +579,16 @@ func _run_e2e_smoke() -> void:
 				ok = false
 				message = "level %s failed in UI E2E: %s" % [str(lv.get("id", "")), str(solved.get("message", ""))]
 				break
+			if str(lv.get("telemetry", "")) != "":
+				var solved_state: RefCounted = _workshop.state
+				if solved_state == null or not solved_state.data_links_complete():
+					ok = false
+					message = "level %s did not finish its data layer in UI E2E" % str(lv.get("id", ""))
+					break
+				if solved_state.telemetry_text() != str(lv.get("telemetry", "")):
+					ok = false
+					message = "level %s telemetry mismatch in UI E2E" % str(lv.get("id", ""))
+					break
 			_workshop.debug_advance_time(60.0)
 			await get_tree().process_frame
 			if not _workshop.debug_continue_visible():

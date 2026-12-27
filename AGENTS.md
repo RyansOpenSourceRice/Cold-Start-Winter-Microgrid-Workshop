@@ -15,6 +15,7 @@ Guidance for AI agents working in this repository. This is a validated subset of
 ## Required commands
 
 ```sh
+godot --headless --path game --import                                # fresh checkout: import generated SVG sprites
 godot --headless --path game --script res://tests/run_unit_tests.gd   # unit tests
 godot --headless --path game -- --e2e                                # headless E2E smoke
 godot --headless --path game --export-release "Web" build/web/index.html   # web export (standard Godot 4.8 build)
@@ -30,10 +31,11 @@ Run the unit tests, the headless E2E, the Web export and pre-commit before claim
 - **VLA evaluation is separate from CI/CD E2E.** CI E2E checks functional runtime behavior ("does it work"). VLA evaluation is a separate manual or model-driven action that checks WHY/WHAT comprehension, instruction and conceptual gaps ("why does this step exist and what does it ask"). Do not gate CI or publishing on VLA evaluation, and do not label the scripted Playwright browser E2E runner (`tools/e2e/run_browser_e2e.mjs`) as a VLA.
 - **TDD for the core.** Electrical rules and tutorial steps are written as failing tests in `game/tests/` first, then implemented in `game/core/`.
 - **Deterministic simulation.** No engine physics, no time-of-day or random inputs in game state; fixed-step math only. Cosmetic animation may use randomness.
+- **Power vs data.** Data cables (Ethernet/RJ45, RS-485/Modbus, CAN) carry measurements, limits and commands only; they are not power conductors, never land on lever connectors and use `game/core/data_layer.gd`. Generated hardware sprites come from `tools/art/generate_hardware_assets.py`; commit the generator with outputs.
 - **Sub-agents.** Use sub-agents for independent research and for parallel work in separate directories (`game/core/`, `game/scripts/`, `docs/`); do not let two writers touch the same file.
 - **No secrets.** Never write tokens, PATs, API keys or `.env` content into repository files, docs, plans or logs. The global Kilo config contains live keys; never copy it.
 - **Docs stay current.** Update `CHANGELOG.md`, `DESIGN.md`, `SPECIFICATION.md`, `ROADMAP.md` and `docs/SESSION_LOG.md` as part of the change; never retroactively.
-- **Jam cut order.** Cut from the bottom: voice and SFX, extra practical tips, extra scenarios, polish extras, deep microgrid, deep house. Never cut: playable Web build, 3-phase main path, snow melt, tooltips and instructions, submission.
+- **Jam cut order.** Cut from the bottom: voice and SFX, extra practical tips, extra scenarios, polish extras, deep microgrid, complete house backup (`deep_house`). Never cut: playable Web build, 3-phase main path, snow melt, tooltips and instructions, submission.
 - **Uploads.** CI publishes the Web build to itch.io with Butler (`publish-itch` job, channel `html5`, version from `game_info.gd`) after the four CI jobs pass on `main`, `v*` tags or manual dispatch, using repository secret `BUTLER_API_KEY` and variable `ITCH_TARGET`. After the first push the HTML5 / Playable in browser tag and HTML project type are set in itch.io; store page images, disclosure and the jam submission remain manual. Never claim a deployment or submission happened unless it did.
 
 ## Content and UX rules

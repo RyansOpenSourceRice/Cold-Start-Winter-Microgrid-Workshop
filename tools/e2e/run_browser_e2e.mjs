@@ -206,10 +206,16 @@ const EXPECTED_HEADING = {
   deep_microgrid: "Deep dive complete",
 };
 const RAW_W_RE = /\b(?:1000|1200|1500|3600|9000)\s*W\b/;
+const DATA_MEDIA = {
+  microgrid: ["can", "ethernet", "rs485"],
+  deep_microgrid: ["can", "ethernet", "rs485"],
+};
+const BREAKER_NAMES = ["BreakerOption_15", "BreakerOption_20", "BreakerOption_30"];
 
 const levelsCompleted = [];
 const unitsSeen = {};
 const houseEvidence = {};
+const dataEvidence = {};
 
 function boardToScreen(cam, boardX, boardY) {
   return {
@@ -274,8 +280,28 @@ async function playLevel(levelId, { dragFirst = false, wrongBreaker = false, ini
     (s) => s.screen === "workshop" && s.level_id === levelId && !s.animating && s.camera_settled && s.board_targets.length > 0,
     `${levelId} board ready`,
   );
+  if (levelId === "deep_house") {
+    check(intro.level_title === "Complete House Backup", `deep_house intro title '${intro.level_title}' should be Complete House Backup`);
+    check(!JSON.stringify(intro).toLowerCase().includes("deep house"), "deep_house intro copy still contains Deep House");
+  }
   if (initialCapture) {
     await capture(`${levelId}-start`, levelId);
+  }
+  if (snap.step_action === "breaker") {
+    const ready = await waitSnap(
+      (s) =>
+        s.level_id === levelId &&
+        s.step_action === "breaker" &&
+        s.breaker_prompt.includes("Breaker rating") &&
+        BREAKER_NAMES.every((name) => s.buttons.some((b) => b.name === name)),
+      `${levelId} breaker rating ready at start`,
+    );
+    check(ready.breaker_prompt.includes("Breaker rating"), `${levelId} breaker prompt should be visible before tapping the breaker`);
+    for (const name of BREAKER_NAMES) {
+      const button = ready.buttons.find((b) => b.name === name);
+      check(!!button && button.h >= 88 && button.w >= 88, `${levelId} ${name} should be at least 88x88 px: ${JSON.stringify(button)}`);
+    }
+    await capture(`${levelId}-breaker-ready`, levelId);
   }
   if (cameraTest) {
     snap = await testCamera(levelId, snap);
@@ -372,6 +398,11 @@ async function playLevel(levelId, { dragFirst = false, wrongBreaker = false, ini
         ["BreakerOption_15", "BreakerOption_20", "BreakerOption_30", "WhyButton", "BottomGlossaryButton", "BottomSettingsButton", "BottomRestartButton", "BottomTitleButton", "ContinueButton"],
         `${levelId} breaker step buttons`,
       );
+      check(afterTap.breaker_prompt.includes("Breaker rating"), `${levelId} breaker prompt should stay visible after tapping the breaker`);
+      for (const name of BREAKER_NAMES) {
+        const button = afterTap.buttons.find((b) => b.name === name);
+        check(!!button && button.h >= 88 && button.w >= 88, `${levelId} ${name} after breaker tap should be at least 88x88 px: ${JSON.stringify(button)}`);
+      }
       await capture(`${levelId}-breaker-options`, levelId);
       if (wrongBreaker && !wrongBreakerDone) {
         wrongBreakerDone = true;
@@ -381,10 +412,11 @@ async function playLevel(levelId, { dragFirst = false, wrongBreaker = false, ini
           `${levelId} undersized breaker rejection`,
         );
         check(!rejected.buttons.some((b) => b.name.startsWith("BreakerOption_")), "breaker options should hide after an undersized choice");
+        check(rejected.breaker_prompt === "", "breaker rating prompt should hide with the options after an undersized choice");
         await capture(`${levelId}-breaker-rejected`, levelId);
         await clickRect(breaker);
         afterTap = await waitSnap(
-          (s) => s.level_id === levelId && s.buttons.some((b) => b.name.startsWith("BreakerOption_")),
+          (s) => s.level_id === levelId && s.breaker_prompt.includes("Breaker rating") && s.buttons.some((b) => b.name.startsWith("BreakerOption_")),
           `${levelId} breaker options reopened`,
         );
       }
@@ -423,6 +455,21 @@ async function playLevel(levelId, { dragFirst = false, wrongBreaker = false, ini
     check(JSON.stringify(housesByStatus(done, "powered")) === JSON.stringify(["h1", "h2", "h3"]), "deep_microgrid completion should light all 3 houses");
     houseEvidence.deep_microgrid = done.houses;
   }
+  if (levelId === "deep_house") {
+    check(done.done_text.toLowerCase().includes("house backup complete"), `deep_house done text should say House backup complete: '${done.done_text}'`);
+    check(!JSON.stringify(done).toLowerCase().includes("deep house"), "deep_house completion copy still contains Deep House");
+  }
+  if (DATA_MEDIA[levelId]) {
+    const links = Array.isArray(done.data_links) ? done.data_links : [];
+    const media = [...new Set(links.map((link) => link.media))].sort();
+    check(links.length === 4, `${levelId} should have 4 data links, got ${links.length}`);
+    check(JSON.stringify(media) === JSON.stringify(DATA_MEDIA[levelId]), `${levelId} data media should be ${JSON.stringify(DATA_MEDIA[levelId])}, got ${JSON.stringify(media)}`);
+    check(done.data_layer_complete === true, `${levelId} data layer should be complete`);
+    check(done.telemetry_text.includes("3.6 kW") && done.telemetry_text.includes("50 A") && done.telemetry_text.includes("60.0 Hz"), `${levelId} telemetry missing powers/capacity/frequency: '${done.telemetry_text}'`);
+    check(!RAW_W_RE.test(done.telemetry_text), `${levelId} telemetry uses raw watts: '${done.telemetry_text}'`);
+    dataEvidence[levelId] = { links: links.length, media, telemetry: done.telemetry_text };
+    await capture(`${levelId}-data-monitor`, levelId);
+  }
   await capture(`${levelId}-complete-lit`, levelId);
 
   await clickButton("ContinueButton");
@@ -433,6 +480,15 @@ async function playLevel(levelId, { dragFirst = false, wrongBreaker = false, ini
   const powerLine = results.modal_lines.find((line) => line.startsWith("Power ")) || "";
   check(powerLine.includes(`Power ${expectedPower}`), `${levelId} results power line '${powerLine}' should contain 'Power ${expectedPower}'`);
   check(!RAW_W_RE.test(powerLine), `${levelId} results line uses raw watts: ${powerLine}`);
+  if (DATA_MEDIA[levelId]) {
+    const dataLine = results.modal_lines.find((line) => line.startsWith("Data: ")) || "";
+    check(dataLine.includes("3.6 kW") && dataLine.includes("50 A"), `${levelId} results data line '${dataLine}' should report power and capacity limit`);
+    check(!RAW_W_RE.test(dataLine), `${levelId} results data line uses raw watts: ${dataLine}`);
+  }
+  if (levelId === "deep_house") {
+    check(results.modal_lines.some((line) => line.includes("Complete House Backup")), "results modal should use Complete House Backup wording");
+    check(!results.modal_lines.some((line) => line.toLowerCase().includes("deep house")), "results modal still says Deep House");
+  }
   if (levelId === "first_light") {
     check(!results.modal_lines.some((line) => line.includes("1500 W")), "results contains 1500 W");
   }
@@ -485,6 +541,9 @@ try {
   for (const id of DEEP_IDS) {
     check(buttonNames(deepMenu).includes(`Deep_${id}`), `deep menu missing ${id}`);
   }
+  const completeHouseButton = deepMenu.buttons.find((b) => b.name === "Deep_deep_house");
+  check(completeHouseButton?.text === "Complete House Backup", `deep menu deep_house label '${completeHouseButton?.text}' should be Complete House Backup`);
+  check(!JSON.stringify(deepMenu).toLowerCase().includes("deep house"), "deep menu still says Deep House");
   await capture("deep-wiring-menu");
 
   for (let i = 0; i < DEEP_IDS.length; i += 1) {
@@ -549,6 +608,7 @@ const summary = {
   deepCompleted: DEEP_IDS.every((id) => levelsCompleted.includes(id)),
   unitsSeen,
   houseEvidence,
+  dataEvidence,
   checks,
   failures,
   steps: steps.map((s) => ({ step: s.step, name: s.name, level: s.level, screenshot: s.screenshot })),
