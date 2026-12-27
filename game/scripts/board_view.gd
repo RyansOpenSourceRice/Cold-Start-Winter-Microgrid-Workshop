@@ -8,6 +8,7 @@ signal drag_dropped(from_node: String, to_node: String)
 signal animation_finished()
 
 const Electrical := preload("res://core/electrical.gd")
+const ViewFrame := preload("res://core/view_frame.gd")
 
 const COL_NIGHT := Color("#0b1220")
 const COL_BOARD := Color("#0d1829")
@@ -33,9 +34,13 @@ const ROLE_HEX := {
 }
 
 const PULSE_PERIOD := 2.0
+const HIT_MIN_SCREEN_PX := 88.0
+const CAMERA_TWEEN_SPEED := 9.0
+const RECENTER_RECT := Rect2(588, 12, 118, 40)
 
 var state: RefCounted = null
 var highlighted: Array = []
+var active_nodes: Array = []
 var armed_source: String = ""
 var reduced_motion: bool = false
 var input_enabled: bool = true
@@ -49,10 +54,24 @@ var _is_pressing: bool = false
 var _anim: Dictionary = {}
 var _since_completed: float = 0.0
 var _was_completed: bool = false
+var _content_bounds: Rect2 = Rect2(0, 0, 720, 760)
+var _visible_board_rect: Rect2 = Rect2(0, 0, 720, 760)
+var _cam_offset: Vector2 = Vector2.ZERO
+var _cam_zoom: float = 1.0
+var _cam_target_offset: Vector2 = Vector2.ZERO
+var _cam_target_zoom: float = 1.0
+var _cam_auto_offset: Vector2 = Vector2.ZERO
+var _cam_auto_zoom: float = 1.0
+var _camera_ready: bool = false
+var _manual_view: bool = false
+var _panning: bool = false
+var _pan_moved: float = 0.0
+var _pan_last: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = true
 	set_process(true)
 
 
@@ -62,11 +81,27 @@ func set_state(p_state: RefCounted) -> void:
 	_armed_reset()
 	_since_completed = 0.0
 	_was_completed = state != null and state.completed
+	active_nodes = []
+	highlighted = []
+	_content_bounds = _compute_content_bounds()
+	_manual_view = false
+	_panning = false
+	_camera_ready = false
+	_update_camera(true)
 	queue_redraw()
 
 
 func set_highlighted(nodes: Array) -> void:
 	highlighted = nodes.duplicate()
+	active_nodes = nodes.duplicate()
+	_manual_view = false
+	_panning = false
+	_update_camera(false)
+	queue_redraw()
+
+
+func set_active_nodes(nodes: Array) -> void:
+	active_nodes = nodes.duplicate()
 	queue_redraw()
 
 
@@ -79,10 +114,140 @@ func _armed_reset() -> void:
 	armed_source = ""
 	_is_pressing = false
 	_press_node = ""
+	_panning = false
 
 
 func set_reduced_motion(value: bool) -> void:
 	reduced_motion = value
+	if reduced_motion:
+		_cam_offset = _cam_target_offset
+		_cam_zoom = _cam_target_zoom
+		queue_redraw()
+
+
+func _view_size() -> Vector2:
+	var s := size
+	if s.x <= 0.0 or s.y <= 0.0:
+		return Vector2(720, 760)
+	return s
+
+
+func _compute_content_bounds() -> Rect2:
+	var board := Vector2(720, 760)
+	if state != null:
+		var declared: Array = state.level.get("board_size", [])
+		if declared.size() >= 2:
+			board = Vector2(maxf(float(declared[0]), 1.0), maxf(float(declared[1]), 1.0))
+	return Rect2(Vector2.ZERO, board)
+
+
+func _target_bounds() -> Rect2:
+	if state == null or active_nodes.is_empty():
+		return Rect2()
+	var rects: Array = []
+	for id in active_nodes:
+		var n: Dictionary = state.node(str(id))
+		if not n.is_empty():
+			rects.append(_node_rect(n))
+	return ViewFrame.bounds_of_rects(rects, Rect2())
+
+
+func _update_camera(instant: bool) -> void:
+	var frame := ViewFrame.fit(_view_size(), _content_bounds, _target_bounds())
+	_cam_auto_offset = frame["offset"]
+	_cam_auto_zoom = float(frame["zoom"])
+	_cam_target_offset = _cam_auto_offset
+	_cam_target_zoom = _cam_auto_zoom
+	if instant or reduced_motion or not _camera_ready:
+		_cam_offset = _cam_target_offset
+		_cam_zoom = _cam_target_zoom
+		_camera_ready = true
+	queue_redraw()
+
+
+func recenter() -> void:
+	_manual_view = false
+	_panning = false
+	_update_camera(false)
+
+
+func is_camera_settled() -> bool:
+	return _cam_offset.distance_to(_cam_target_offset) < 0.5 and absf(_cam_zoom - _cam_target_zoom) < 0.005
+
+
+## Board-local camera state for the VLA feed.
+func camera_info() -> Dictionary:
+	return {
+		"offset_x": _cam_offset.x,
+		"offset_y": _cam_offset.y,
+		"zoom": _cam_zoom,
+		"auto_offset_x": _cam_auto_offset.x,
+		"auto_offset_y": _cam_auto_offset.y,
+		"auto_zoom": _cam_auto_zoom,
+		"recenter_visible": _show_recenter(),
+		"recenter_x": RECENTER_RECT.position.x,
+		"recenter_y": RECENTER_RECT.position.y,
+		"recenter_w": RECENTER_RECT.size.x,
+		"recenter_h": RECENTER_RECT.size.y,
+	}
+
+
+func _show_recenter() -> bool:
+	return _manual_view and (_cam_offset.distance_to(_cam_auto_offset) > 1.0 or absf(_cam_zoom - _cam_auto_zoom) > 0.01)
+
+
+func _to_board(view_pos: Vector2) -> Vector2:
+	return (view_pos - _cam_offset) / maxf(_cam_zoom, 0.001)
+
+
+func _to_view(board_pos: Vector2) -> Vector2:
+	return board_pos * _cam_zoom + _cam_offset
+
+
+func _can_pan() -> bool:
+	var view := _view_size()
+	var scaled := _content_bounds.size * _cam_zoom
+	return scaled.x > view.x + 0.5 or scaled.y > view.y + 0.5
+
+
+func _screen_rect(board_rect: Rect2) -> Rect2:
+	return Rect2(board_rect.position * _cam_zoom + _cam_offset, board_rect.size * _cam_zoom)
+
+
+## Visible active targets in board-local view coordinates (for the VLA feed).
+func snapshot_targets() -> Array:
+	var out: Array = []
+	if state == null:
+		return out
+	for id in active_nodes:
+		var n: Dictionary = state.node(str(id))
+		if n.is_empty():
+			continue
+		var r := _screen_rect(_node_rect(n))
+		out.append({"id": str(id), "x": r.position.x, "y": r.position.y, "w": r.size.x, "h": r.size.y})
+	return out
+
+
+## House nodes with status and board-local view rects (for the VLA feed).
+func snapshot_houses() -> Array:
+	var out: Array = []
+	if state == null:
+		return out
+	for id in state.nodes:
+		var n: Dictionary = state.nodes[str(id)]
+		if str(n.get("subtype", "")) != "house":
+			continue
+		var r := _screen_rect(_node_rect(n))
+		out.append({
+			"id": str(id),
+			"label": str(n.get("label", "")),
+			"status": str(state.house_status(str(id))),
+			"x": r.position.x,
+			"y": r.position.y,
+			"w": r.size.x,
+			"h": r.size.y,
+		})
+	return out
 
 
 func is_animating() -> bool:
@@ -118,6 +283,14 @@ func skip_animation() -> void:
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
+	if _camera_ready:
+		if reduced_motion:
+			_cam_offset = _cam_target_offset
+			_cam_zoom = _cam_target_zoom
+		else:
+			var t := clampf(delta * CAMERA_TWEEN_SPEED, 0.0, 1.0)
+			_cam_offset = _cam_offset.lerp(_cam_target_offset, t)
+			_cam_zoom = lerpf(_cam_zoom, _cam_target_zoom, t)
 	if state != null:
 		if state.completed and not _was_completed:
 			_was_completed = true
@@ -154,7 +327,7 @@ func _center(node: Dictionary) -> Vector2:
 
 func _hit_rect(node: Dictionary) -> Rect2:
 	var r := _node_rect(node).grow(6.0)
-	var min_size := 88.0
+	var min_size := HIT_MIN_SCREEN_PX / maxf(_cam_zoom, 0.001)
 	if r.size.x < min_size:
 		r = r.grow_individual((min_size - r.size.x) * 0.5, 0, (min_size - r.size.x) * 0.5, 0)
 	if r.size.y < min_size:
@@ -178,12 +351,15 @@ func _edge_point(rect: Rect2, toward: Vector2) -> Vector2:
 
 
 func _node_at(point: Vector2) -> String:
-	if state == null:
+	if state == null or active_nodes.is_empty():
 		return ""
-	var ids: Array = state.nodes.keys()
-	for i in range(ids.size() - 1, -1, -1):
-		var id := str(ids[i])
-		var node: Dictionary = state.nodes[id]
+	var ids: Array = active_nodes.duplicate()
+	ids.reverse()
+	for raw_id in ids:
+		var id := str(raw_id)
+		var node: Dictionary = state.node(id)
+		if node.is_empty():
+			continue
 		if _hit_rect(node).has_point(point):
 			return id
 	return ""
@@ -205,18 +381,49 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if mb.pressed:
+				var factor := 1.1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1
+				var new_zoom := clampf(_cam_zoom * factor, ViewFrame.DEFAULT_MIN_ZOOM, ViewFrame.DEFAULT_MAX_ZOOM)
+				if absf(new_zoom - _cam_zoom) > 0.001:
+					var before := _to_board(mb.position)
+					_cam_zoom = new_zoom
+					_cam_offset = ViewFrame.clamp_offset(_view_size(), _content_bounds, _cam_zoom, mb.position - before * _cam_zoom)
+					_cam_target_offset = _cam_offset
+					_cam_target_zoom = _cam_zoom
+					_manual_view = true
+					queue_redraw()
+				accept_event()
+			return
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if mb.pressed:
+			if _show_recenter() and RECENTER_RECT.has_point(mb.position):
+				recenter()
+				accept_event()
+				return
 			_press_pos = mb.position
 			_drag_pos = mb.position
-			_press_node = _node_at(mb.position)
+			_press_node = _node_at(_to_board(mb.position))
 			_is_pressing = _press_node != ""
+			_panning = false
+			if _press_node == "" and _can_pan():
+				_panning = true
+				_pan_moved = 0.0
+				_pan_last = mb.position
+			accept_event()
+		elif _panning:
+			_panning = false
+			_is_pressing = false
+			if _pan_moved > 8.0:
+				_manual_view = true
+				_cam_target_offset = _cam_offset
+				_cam_target_zoom = _cam_zoom
 			accept_event()
 		elif _is_pressing:
 			_is_pressing = false
 			_drag_pos = mb.position
-			var release_node := _node_at(mb.position)
+			var release_node := _node_at(_to_board(mb.position))
 			var moved := _press_pos.distance_to(mb.position)
 			if release_node != "" and release_node == _press_node and moved < 28.0:
 				node_clicked.emit(_press_node)
@@ -224,9 +431,20 @@ func _gui_input(event: InputEvent) -> void:
 				drag_dropped.emit(_press_node, release_node)
 			_press_node = ""
 			accept_event()
-	elif event is InputEventMouseMotion and _is_pressing:
-		_drag_pos = (event as InputEventMouseMotion).position
-		accept_event()
+	elif event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		if _panning:
+			var delta := motion.position - _pan_last
+			_pan_last = motion.position
+			_pan_moved += delta.length()
+			_cam_offset = ViewFrame.clamp_offset(_view_size(), _content_bounds, _cam_zoom, _cam_offset + delta)
+			_cam_target_offset = _cam_offset
+			_cam_target_zoom = _cam_zoom
+			queue_redraw()
+			accept_event()
+		elif _is_pressing:
+			_drag_pos = motion.position
+			accept_event()
 
 
 func _in_animation_before(connector_id: String) -> bool:
@@ -330,15 +548,22 @@ func _draw_bundle(a: Vector2, b: Vector2, conductors: Array, single: bool) -> vo
 # ------------------------------------------------------------------ main draw
 
 func _draw() -> void:
-	_rrect(Rect2(0, 0, 720, 760), COL_BOARD, 0)
+	var view := _view_size()
+	draw_rect(Rect2(Vector2.ZERO, view), COL_BOARD)
 	if state == null:
 		return
+	_visible_board_rect = Rect2(-_cam_offset / maxf(_cam_zoom, 0.001), view / maxf(_cam_zoom, 0.001)).grow(90.0)
+	draw_set_transform(_cam_offset, 0.0, Vector2(_cam_zoom, _cam_zoom))
 	_draw_snow()
 	_draw_wires()
 	_draw_static_hints()
 	_draw_nodes()
 	_draw_highlights()
 	_draw_drag()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _show_recenter():
+		_rrect(RECENTER_RECT, Color(COL_RAISED, 0.96), 10, Color(COL_LAMP, 0.9), 2)
+		_text_centered(RECENTER_RECT, "Recenter", 16, COL_SNOW)
 
 
 func _draw_snow() -> void:
@@ -349,6 +574,8 @@ func _draw_snow() -> void:
 		var lz: Dictionary = level_zones[i]
 		var rect_arr: Array = lz.get("rect", [20, 660, 680, 80])
 		var r := Rect2(float(rect_arr[0]), float(rect_arr[1]), float(rect_arr[2]), float(rect_arr[3]))
+		if not _visible_board_rect.intersects(r.grow(20.0)):
+			continue
 		var cover := clampf(float(zone.get("cover", 0.0)), 0.0, 1.0)
 		_rrect(r, Color("#1a2a3d"), 10, Color("#2c4462"), 2)
 		if cover > 0.005:
@@ -375,6 +602,13 @@ func _draw_wires() -> void:
 			continue
 		var from_rect := _node_rect(from_node)
 		var to_rect := _node_rect(to_node)
+		var cable_bounds := from_rect.merge(to_rect)
+		for conductor in cd.get("conductors", []):
+			var fan_node: Dictionary = state.node(str((conductor as Dictionary).get("connector", "")))
+			if not fan_node.is_empty():
+				cable_bounds = cable_bounds.merge(_node_rect(fan_node))
+		if not _visible_board_rect.intersects(cable_bounds.grow(80.0)):
+			continue
 		var a := _edge_point(from_rect, to_rect.get_center())
 		var b := _edge_point(to_rect, from_rect.get_center())
 		var conductors: Array = cd.get("conductors", [])
@@ -467,6 +701,8 @@ func _draw_static_hints() -> void:
 		if prewired.is_empty():
 			continue
 		var rect := _node_rect(node)
+		if not _visible_board_rect.intersects(rect.grow(40.0)):
+			continue
 		var stubs := prewired.size()
 		for i in stubs:
 			var c: Dictionary = prewired[i]
@@ -490,15 +726,21 @@ func _draw_static_hints() -> void:
 
 func _draw_nodes() -> void:
 	var ids: Array = state.nodes.keys()
+	var focus_mode := not active_nodes.is_empty()
 	for id in ids:
-		var node: Dictionary = state.nodes[str(id)]
+		var node_id := str(id)
+		var node: Dictionary = state.nodes[node_id]
+		if not _visible_board_rect.intersects(_node_rect(node).grow(60.0)):
+			continue
 		var alpha := 1.0
 		if bool(node.get("replica", false)):
 			if state.completed:
 				alpha = 0.3 + 0.7 * clampf(_since_completed / 2.2, 0.0, 1.0)
 			else:
 				alpha = 0.26
-		_draw_node(str(id), node, alpha)
+		if focus_mode and not (node_id in active_nodes):
+			alpha *= 0.5
+		_draw_node(node_id, node, alpha)
 
 
 func _draw_node(id: String, node: Dictionary, alpha: float) -> void:
@@ -694,6 +936,83 @@ func _draw_screw(center: Vector2, alpha: float, radius: float = 5.0) -> void:
 	draw_line(center + Vector2(-radius + 2.4, -radius * 0.25), center + Vector2(radius - 2.4, radius * 0.25), Color("#43546a", alpha), 1.6, true)
 
 
+func _draw_house(id: String, node: Dictionary, r: Rect2, alpha: float) -> void:
+	var status := str(state.house_status(id))
+	if status == "":
+		status = "powered" if state.completed else "off"
+	var powered := status == "powered"
+	var connected := status == "connected"
+	var label := str(node.get("label", "House"))
+	var cx := r.position.x + r.size.x * 0.5
+	var badge_h := clampf(r.size.y * 0.19, 16.0, 21.0)
+	var label_h := clampf(r.size.y * 0.18, 15.0, 20.0)
+	var badge := Rect2(r.position.x + 4.0, r.position.y + 2.0, r.size.x - 8.0, badge_h)
+	var badge_text := "POWER ON" if powered else ("CONNECTED" if connected else "NO POWER")
+	var badge_font := 11 if r.size.x < 105.0 else 12
+	var badge_bg := Color(COL_LAMP, alpha) if powered else (Color(COL_LEVER, alpha) if connected else Color("#263243", alpha))
+	var badge_border := badge_bg if powered or connected else Color(COL_ICE, 0.45 * alpha)
+	var badge_fg := Color(COL_NIGHT, alpha) if powered or connected else Color(COL_ICE, alpha)
+	_rrect(badge, badge_bg, 7, badge_border, 1)
+	if connected and r.size.x >= 96.0:
+		draw_circle(Vector2(badge.position.x + 11.0, badge.get_center().y), 3.2, Color(COL_NIGHT, alpha))
+	_text_centered(badge, badge_text, badge_font, badge_fg)
+
+	var top := r.position.y + badge_h + 4.0
+	var bottom := r.end.y - label_h - 2.0
+	var wall_h := (bottom - top) * 0.46
+	var eaves_y := bottom - wall_h
+	var peak_y := top + 2.0
+	var wall_w := r.size.x * 0.58
+	var wall_rect := Rect2(cx - wall_w * 0.5, eaves_y, wall_w, wall_h)
+	var roof_w := r.size.x * 0.82
+	var roof_col := Color("#9a7437", alpha) if powered else Color("#4f6785", alpha)
+	var wall_col := Color("#d9a941", alpha) if powered else Color("#334963", alpha)
+	# Chimney behind the roof line.
+	draw_rect(Rect2(cx + roof_w * 0.16, peak_y + (eaves_y - peak_y) * 0.16, roof_w * 0.11, (eaves_y - peak_y) * 0.46), Color("#4a5d75", alpha))
+	# Warm halo behind the facade when power is live.
+	if powered:
+		draw_circle(Vector2(cx, eaves_y + wall_h * 0.56), wall_w * 0.62, Color(COL_LAMP, 0.16 * alpha))
+		draw_circle(Vector2(cx, eaves_y + wall_h * 0.56), wall_w * 0.44, Color(COL_LAMP, 0.20 * alpha))
+	_rrect(wall_rect, wall_col, 3, Color(COL_NIGHT, 0.35 * alpha), 1)
+	if powered:
+		_rrect(wall_rect.grow(-2.0), Color("#f0c45c", alpha), 2)
+	var roof := PackedVector2Array([
+		Vector2(cx - roof_w * 0.5, eaves_y + 1.0),
+		Vector2(cx, peak_y),
+		Vector2(cx + roof_w * 0.5, eaves_y + 1.0),
+	])
+	draw_colored_polygon(roof, roof_col)
+	# Door with a lit transom and two bright mullioned windows.
+	var door_w := wall_w * 0.20
+	var door_h := wall_h * 0.62
+	var door_rect := Rect2(cx - door_w * 0.5, bottom - door_h - 1.0, door_w, door_h)
+	draw_rect(door_rect, Color("#2a2010", alpha) if powered else Color("#1a2637", alpha))
+	if powered:
+		draw_rect(Rect2(door_rect.position.x + 2.0, door_rect.position.y + 2.0, door_w - 4.0, door_h * 0.35), Color("#ffe9a3", alpha))
+	var win_w := wall_w * 0.22
+	var win_h := wall_h * 0.30
+	var win_y := eaves_y + wall_h * 0.18
+	for wx in [cx - wall_w * 0.36, cx + wall_w * 0.36 - win_w]:
+		var wr := Rect2(wx, win_y, win_w, win_h)
+		if powered:
+			draw_circle(wr.get_center(), win_w * 1.25, Color(COL_LAMP, 0.24 * alpha))
+			draw_circle(wr.get_center(), win_w * 0.8, Color("#fff0ad", 0.32 * alpha))
+			_rrect(wr, Color(COL_LAMP, alpha), 2, Color("#fff4c6", alpha), 1)
+			draw_line(Vector2(wr.get_center().x, wr.position.y + 1.0), Vector2(wr.get_center().x, wr.end.y - 1.0), Color("#b97c12", 0.8 * alpha), 1.2)
+			draw_line(Vector2(wr.position.x + 1.0, wr.get_center().y), Vector2(wr.end.x - 1.0, wr.get_center().y), Color("#b97c12", 0.8 * alpha), 1.2)
+		else:
+			_rrect(wr, Color("#15243a", alpha), 2, Color(COL_ICE, 0.55 * alpha), 1)
+			draw_line(Vector2(wr.get_center().x, wr.position.y + 2.0), Vector2(wr.get_center().x, wr.end.y - 2.0), Color(COL_ICE, 0.28 * alpha), 1.0)
+	var cover: float = state.snow_fraction()
+	if cover > 0.01:
+		var snow_w := maxf(3.0, 6.0 * cover)
+		draw_line(Vector2(cx - roof_w * 0.42, eaves_y - 1.0), Vector2(cx, peak_y + 1.0), Color(COL_SNOW, alpha), snow_w, true)
+		draw_line(Vector2(cx, peak_y + 1.0), Vector2(cx + roof_w * 0.42, eaves_y - 1.0), Color(COL_SNOW, alpha), snow_w, true)
+	var label_rect := Rect2(r.position.x + 8.0, r.end.y - label_h - 1.0, r.size.x - 16.0, label_h)
+	_rrect(label_rect, Color(COL_BOARD, 0.82 * alpha), 6)
+	_text_centered(label_rect, label, 14 if r.size.y < 96.0 else 15, Color(COL_SNOW, alpha))
+
+
 func _draw_component(id: String, node: Dictionary, alpha: float) -> void:
 	var r := _node_rect(node)
 	var subtype := str(node.get("subtype", ""))
@@ -813,27 +1132,7 @@ func _draw_component(id: String, node: Dictionary, alpha: float) -> void:
 		draw_circle(dial, 5.0, Color("#59697d", alpha))
 		draw_circle(dial, 2.4, Color("#d7e1ec", alpha))
 	elif subtype == "house":
-		var powered: bool = state.completed
-		var base_y := body.position.y + body.size.y * 0.72
-		draw_rect(Rect2(c.x - body.size.x * 0.28, base_y - body.size.y * 0.28, body.size.x * 0.56, body.size.y * 0.28), Color("#354a66", alpha))
-		# Chimney.
-		draw_rect(Rect2(c.x + body.size.x * 0.15, body.position.y + body.size.y * 0.24, body.size.x * 0.08, body.size.y * 0.16), Color("#4a5d75", alpha))
-		var roof := PackedVector2Array([
-			Vector2(c.x - body.size.x * 0.36, base_y - body.size.y * 0.28),
-			Vector2(c.x, body.position.y + body.size.y * 0.14),
-			Vector2(c.x + body.size.x * 0.36, base_y - body.size.y * 0.28),
-		])
-		draw_colored_polygon(roof, Color("#5b7391", alpha))
-		# Door and windows; windows glow lamp-yellow when the house has power.
-		draw_rect(Rect2(c.x - body.size.x * 0.06, base_y - body.size.y * 0.17, body.size.x * 0.12, body.size.y * 0.17), Color("#1a2637", alpha))
-		var win_col := Color(COL_LAMP, alpha) if powered else Color("#1a2637", alpha)
-		draw_rect(Rect2(c.x - body.size.x * 0.22, base_y - body.size.y * 0.21, body.size.x * 0.10, body.size.y * 0.10), win_col)
-		draw_rect(Rect2(c.x + body.size.x * 0.12, base_y - body.size.y * 0.21, body.size.x * 0.10, body.size.y * 0.10), win_col)
-		var cover: float = state.snow_fraction()
-		if cover > 0.01:
-			draw_line(Vector2(c.x - body.size.x * 0.30, base_y - body.size.y * 0.30), Vector2(c.x, body.position.y + body.size.y * 0.12), Color(COL_SNOW, alpha), 7.0 * cover, true)
-			draw_line(Vector2(c.x, body.position.y + body.size.y * 0.12), Vector2(c.x + body.size.x * 0.30, base_y - body.size.y * 0.30), Color(COL_SNOW, alpha), 7.0 * cover, true)
-		_text_in(Rect2(r.position.x, base_y + 2.0, r.size.x, 24.0), label, 17, Color(COL_SNOW, alpha), HORIZONTAL_ALIGNMENT_CENTER, 1)
+		_draw_house(id, node, r, alpha)
 		return
 	elif subtype == "microgrid":
 		# Distribution cabinet with a copper busbar and three outgoing studs.
@@ -970,7 +1269,8 @@ func _draw_drag() -> void:
 	var node: Dictionary = state.node(_press_node)
 	if node.is_empty():
 		return
-	var start := _edge_point(_node_rect(node), _drag_pos)
+	var drag_board := _to_board(_drag_pos)
+	var start := _edge_point(_node_rect(node), drag_board)
 	var conductors: Array = []
 	var step: Dictionary = state.current_step()
 	if str(step.get("action", "")) == "route":
@@ -978,5 +1278,5 @@ func _draw_drag() -> void:
 		conductors = cable.get("conductors", [])
 	if conductors.is_empty():
 		conductors = [{"colour_hex": "#9fc4e6", "gauge_awg": 10}]
-	_draw_bundle(start, _drag_pos, conductors, conductors.size() == 1)
-	draw_circle(_drag_pos, 12.0, Color(COL_LAMP, 0.9))
+	_draw_bundle(start, drag_board, conductors, conductors.size() == 1)
+	draw_circle(drag_board, 12.0, Color(COL_LAMP, 0.9))

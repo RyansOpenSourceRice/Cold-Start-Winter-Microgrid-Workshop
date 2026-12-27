@@ -74,6 +74,10 @@ func test_heater_load_matches_physics() -> String:
 	if not data.is_valid():
 		return "data invalid"
 	var heater: Dictionary = data.load("heater_1500w")
+	if not str(heater.get("name", "")).contains("1.5 kW"):
+		return "heater display name should use kW: %s" % str(heater.get("name", ""))
+	if str(heater.get("name", "")).contains("1500 W"):
+		return "heater display name still contains 1500 W"
 	if heater.is_empty():
 		return "missing heater_1500w load"
 	var expected := Electrical.ac_load_current(float(heater.get("voltage_v", 0.0)), float(heater.get("watts", 0.0)))

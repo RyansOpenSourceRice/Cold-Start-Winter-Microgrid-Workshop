@@ -48,6 +48,16 @@ The board must not read as a bare schematic: an abstract diagram does not prepar
 - Each level's intro card carries an **"In the real world"** note that ties the step to the physical part or practice (coupler keying, a house feeder landing on a 5-port connector, a 12 AWG wire capped by a 20 A breaker, an open PCC during an outage).
 - Colours stay flat and limited to the winter palette (`docs/ART_DIRECTION.md`); no photoreal rendering, no brand shapes or logos.
 
+## Playtest feedback (v0.2.0)
+
+The first human playthrough drove five changes, all kept deterministic and inside the jam cut order:
+
+- **Houses must read as on or off at a glance.** Off/connected/powered are a core predicate (`WorkshopState.house_status`) rather than a drawing afterthought. A house has a state pill, an interior/window light, a warm halo and a lit transom when power flows, snow stays on the roof, and `deep_microgrid` shows each breaker closing as `CONNECTED` before islanding lights the whole house `POWER ON`. Words, a dot and light are used together, never colour alone.
+- **SI prefixes instead of 1000-watt units.** A pure `game/core/units.gd` formats player-facing power with a mantissa in `[1, 1000)` and no trailing zero decimals, so `1500 W` becomes `1.5 kW`, `3600 W` becomes `3.6 kW`, and rounding can never print `1000 W`. Numeric watt fields and data ids stay unchanged; a copy-guard test bans raw values in level text.
+- **Only relevant features are active.** The board accepts input only on `WorkshopState.actionable_nodes()`, non-active nodes dim to half alpha, overlays expose only their own controls, the results modal hides the bottom bar/card and disables the board, and `Why?` hides when no term applies. The breaker-rating bug where tapping the breaker hid the rating buttons was fixed; tapping it now keeps the options unobstructed.
+- **Camera and lazy construction instead of cramming the board.** `game/core/view_frame.gd` is pure framing math (fit content, frame active targets, clamp zoom 0.75-1.15, clamp offset); `BoardView` draws through the transform with clipping, screen-space 88 px hit targets, background pan, wheel zoom and a Recenter chip, and culls everything outside the visible rectangle. `Levels.by_id` constructs only the requested level; menus use lightweight metadata. Godot Web packs all scripts into one PCK, so "dynamic load" is construction and draw culling, not remote asset streaming.
+- **A VLA playthrough must cover the whole game and be asked about the real world.** The scripted browser VLA now plays all seven levels (83 distinct screenshots), asserts units, house states, wrong-breaker recovery and active-control gating through a read-only `?vla=1` feed, and feeds a recorded real-world reflection (`docs/VLA_EMULATION_ASSESSMENT.md`): the game proves procedural sequence knowledge, not physical wiring skill. The assessment lists the hardware, embodiment, perception, demonstrations, feedback loop and supervision needed; no physical VLA was built or claimed.
+
 ## Owned-repository baseline and deliberate deviations
 
 The repository applies the full §29 baseline (root docs, pre-commit gate, Renovate, CI). Deviations and notes:
@@ -64,3 +74,4 @@ The repository applies the full §29 baseline (root docs, pre-commit gate, Renov
 
 - v0.1.0 (2026-12-27): initial configuration, title shell, glossary, CI, baseline docs. C# spike failed at Web export; switched to GDScript.
 - v0.1.0 workshop slice (2026-12-27): rules core, seven levels, full workshop UI, real-world flat 2D hardware art, "In the real world" notes, browser VLA scripted run and research/art-direction docs.
+- v0.2.0 (2026-12-27): playtest feedback: lit off/connected/powered houses, SI power formatting, only-active controls, camera framing/pan/zoom with culling and lazy level construction, full-game VLA playthrough with real-world emulation assessment.

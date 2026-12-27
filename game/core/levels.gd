@@ -4,6 +4,7 @@ extends RefCounted
 ## level data stays consistent with docs/RESEARCH.md.
 
 const Data := preload("res://core/data.gd")
+const Units := preload("res://core/units.gd")
 
 const BOARD_W := 720.0
 const BOARD_H := 760.0
@@ -56,7 +57,7 @@ static func _heater(data: RefCounted) -> Dictionary:
 		for l in data.loads.values():
 			if absf(float((l as Dictionary).get("watts", 0.0)) - 1500.0) < 0.01:
 				return l
-	return {"id": "heater_1500w", "name": "Electric heater 120 V 1500 W", "voltage_v": 120.0, "watts": 1500.0, "current_a": 12.5, "continuous": true}
+	return {"id": "heater_1500w", "name": "Electric heater 120 V 1.5 kW", "voltage_v": 120.0, "watts": 1500.0, "current_a": 12.5, "continuous": true}
 
 
 static func _wire(data: RefCounted, role: String, gauge: int) -> Dictionary:
@@ -129,39 +130,115 @@ static func _zone(id: String, rect: Array, cover: float, heat_joules: float) -> 
 	return {"id": id, "rect": rect, "cover": cover, "heat_joules": heat_joules}
 
 
-static func all_levels() -> Array:
-	var data := _data()
-	return [
-		first_light(data),
-		house_backup(data),
-		microgrid(data),
-		deep_panel(data),
-		deep_heater(data),
-		deep_house(data),
-		deep_microgrid(data),
-	]
+const MAIN_IDS := ["first_light", "house_backup", "microgrid"]
+const DEEP_IDS := ["deep_panel", "deep_heater", "deep_house", "deep_microgrid"]
+const ALL_IDS := ["first_light", "house_backup", "microgrid", "deep_panel", "deep_heater", "deep_house", "deep_microgrid"]
+
+## Lightweight metadata for menus and results, without building level dictionaries.
+const META := {
+	"first_light": {
+		"id": "first_light",
+		"title": "First Light",
+		"phase_label": "PHASE 1 OF 3 - SOLAR TO WALL",
+		"difficulty": "main",
+		"subtitle": "Wire one solar panel to a DC lamp.",
+	},
+	"house_backup": {
+		"id": "house_backup",
+		"title": "House Backup",
+		"phase_label": "PHASE 2 OF 3 - SOLAR + BATTERY + LOAD",
+		"difficulty": "main",
+		"subtitle": "String three panels, then add a battery and a heater.",
+	},
+	"microgrid": {
+		"id": "microgrid",
+		"title": "Microgrid",
+		"phase_label": "PHASE 3 OF 3 - MICROGRID + GRID TIE",
+		"difficulty": "main",
+		"subtitle": "Wire the grid backbone once, then watch it replicate.",
+	},
+	"deep_panel": {
+		"id": "deep_panel",
+		"title": "Deep Solar Panel",
+		"phase_label": "DEEP WIRING - ONE PANEL",
+		"difficulty": "deep",
+		"subtitle": "One panel, both leads, both splices, one isolator.",
+	},
+	"deep_heater": {
+		"id": "deep_heater",
+		"title": "Deep Heater Load",
+		"phase_label": "DEEP WIRING - ONE AC LOAD",
+		"difficulty": "deep",
+		"subtitle": "Size the breaker, then wire line, neutral and earth.",
+	},
+	"deep_house": {
+		"id": "deep_house",
+		"title": "Deep House",
+		"phase_label": "DEEP WIRING - ONE HOUSE",
+		"difficulty": "deep",
+		"subtitle": "Complete single-line: string, inverter, battery, breaker, AC load.",
+	},
+	"deep_microgrid": {
+		"id": "deep_microgrid",
+		"title": "Deep Microgrid",
+		"phase_label": "DEEP WIRING - ISLANDING",
+		"difficulty": "deep",
+		"subtitle": "A grid outage: keep three houses running safely.",
+	},
+}
 
 
+static func ids(difficulty: String = "") -> Array:
+	if difficulty == "main":
+		return MAIN_IDS.duplicate()
+	if difficulty == "deep":
+		return DEEP_IDS.duplicate()
+	return ALL_IDS.duplicate()
+
+
+static func meta(id: String) -> Dictionary:
+	return (META.get(id, {}) as Dictionary).duplicate(true)
+
+
+## Builds only the requested level; no other level dictionary is constructed.
 static func by_id(id: String) -> Dictionary:
-	for level in all_levels():
-		if str((level as Dictionary).get("id", "")) == id:
-			return level
+	var data := _data()
+	match id:
+		"first_light":
+			return first_light(data)
+		"house_backup":
+			return house_backup(data)
+		"microgrid":
+			return microgrid(data)
+		"deep_panel":
+			return deep_panel(data)
+		"deep_heater":
+			return deep_heater(data)
+		"deep_house":
+			return deep_house(data)
+		"deep_microgrid":
+			return deep_microgrid(data)
 	return {}
+
+
+static func all_levels() -> Array:
+	var out: Array = []
+	for id in ALL_IDS:
+		out.append(by_id(str(id)))
+	return out
 
 
 static func main_levels() -> Array:
 	var out: Array = []
-	for level in all_levels():
-		if str((level as Dictionary).get("difficulty", "")) == "main":
-			out.append(level)
+	for id in MAIN_IDS:
+		out.append(by_id(str(id)))
 	return out
 
 
 static func deep_levels() -> Array:
 	var out: Array = []
-	for level in all_levels():
-		if str((level as Dictionary).get("difficulty", "")) == "deep":
-			out.append(level)
+	for id in DEEP_IDS:
+		out.append(by_id(str(id)))
 	return out
 
 
@@ -244,7 +321,7 @@ static func house_backup(data: RefCounted) -> Dictionary:
 		"subtitle": "String three panels, then add a battery and a heater.",
 		"intro_text": "Three panels in series add voltage: 3 x %d V = %d V at %.0f A. Wire the string to the hybrid inverter, add the battery, then feed the AC heater with line, neutral and protective earth." % [int(float(_panel(data).get("vmp_v", 31.0))), int(_vmp_string(data)), imp],
 		"real_world": "Strings join with PV cable couplers, one polarity per connector. Mains cable has three cores: line (black), neutral (white) and protective earth (green).",
-		"done_text": "The house is backed up: the 3-panel string feeds the inverter, the battery buffers the load and the heater draws %d W. Snow is melting." % int(float(heater.get("watts", 1500.0))),
+		"done_text": "The house is backed up: the 3-panel string feeds the inverter, the battery buffers the load and the heater draws %s. Snow is melting." % Units.format_power(float(heater.get("watts", 1500.0))),
 		"power_w": float(_panel(data).get("watts", 400.0)) * 3.0,
 		"grid_present": true,
 		"nodes": [
@@ -253,7 +330,7 @@ static func house_backup(data: RefCounted) -> Dictionary:
 			_panel_node("p3", "Panel 3\n400 W", 330, 20, 140, 140),
 			_component_node("inverter", "component", "inverter", "Hybrid inverter", 540, 20, 165, 150, "Hybrid inverter"),
 			_component_node("battery", "component", "battery", "Battery 51.2 V", 25, 285, 170, 105, "Battery"),
-			_component_node("heater", "component", "heater", "Heater\n120 V 1500 W", 550, 430, 160, 140, "Heater"),
+			_component_node("heater", "component", "heater", "Heater\n120 V 1.5 kW", 550, 430, 160, 140, "Heater"),
 			_connector_node(data, "conn_dc_pos", "DC+ splice", 170, 185, 150, 68, 2, [_conductor(data, "pv_pos", 10, imp, false)]),
 			_connector_node(data, "conn_dc_neg", "DC- splice", 345, 185, 150, 68, 2, [_conductor(data, "pv_neg", 10, imp, false)]),
 			_connector_node(data, "conn_bat_pos", "BAT+ splice", 230, 290, 150, 68, 2, [_conductor(data, "bat_pos", 8, battery_current, false)]),
@@ -424,27 +501,27 @@ static func microgrid(data: RefCounted) -> Dictionary:
 		"power_w": float(_panel(data).get("watts", 400.0)) * 9.0,
 		"grid_present": true,
 		"nodes": [
-			_component_node("h1", "component", "house", "House 1", 25, 18, 95, 78, "Microgrid"),
-			_component_node("h2", "component", "house", "House 2", 130, 18, 95, 78, "Microgrid"),
-			_component_node("h3", "component", "house", "House 3", 235, 18, 95, 78, "Microgrid"),
-			_component_node("mg1_bus", "component", "microgrid", "Microgrid 1", 380, 22, 130, 70, "Microgrid"),
-			_component_node("pcc", "pcc", "pcc", "Grid tie (PCC)", 540, 18, 155, 78, "PCC", {"role": "pcc"}),
-			_connector_node(data, "conn_mg_l", "MG L (5-port)", 20, 118, 210, 64, 5, [prew_l, prew_l]),
-			_connector_node(data, "conn_mg_n", "MG N (5-port)", 240, 118, 210, 64, 5, [prew_n, prew_n]),
-			_connector_node(data, "conn_mg_pe", "MG PE (5-port)", 460, 118, 230, 64, 5, [prew_pe, prew_pe]),
-			_connector_node(data, "conn_tie_l", "Tie L", 25, 198, 150, 58, 2, [tie_pre_l]),
-			_connector_node(data, "conn_tie_n", "Tie N", 185, 198, 150, 58, 2, [tie_pre_n]),
-			_connector_node(data, "conn_tie_pe", "Tie PE", 345, 198, 150, 58, 2, [tie_pre_pe]),
-			_component_node("h4", "component", "house", "House 1", 30, 352, 90, 70, "Microgrid", {"replica": true}),
-			_component_node("h5", "component", "house", "House 2", 135, 352, 90, 70, "Microgrid", {"replica": true}),
-			_component_node("h6", "component", "house", "House 3", 240, 352, 90, 70, "Microgrid", {"replica": true}),
-			_component_node("mg2_bus", "component", "microgrid", "Microgrid 2", 380, 354, 130, 62, "Microgrid", {"replica": true}),
-			_component_node("pcc2", "pcc", "pcc", "Grid tie", 540, 352, 155, 66, "PCC", {"role": "pcc", "replica": true}),
-			_component_node("h7", "component", "house", "House 1", 30, 556, 90, 70, "Microgrid", {"replica": true}),
-			_component_node("h8", "component", "house", "House 2", 135, 556, 90, 70, "Microgrid", {"replica": true}),
-			_component_node("h9", "component", "house", "House 3", 240, 556, 90, 70, "Microgrid", {"replica": true}),
-			_component_node("mg3_bus", "component", "microgrid", "Microgrid 3", 380, 558, 130, 62, "Microgrid", {"replica": true}),
-			_component_node("pcc3", "pcc", "pcc", "Grid tie", 540, 556, 155, 66, "PCC", {"role": "pcc", "replica": true}),
+			_component_node("h1", "component", "house", "House 1", 20, 12, 112, 100, "Microgrid"),
+			_component_node("h2", "component", "house", "House 2", 140, 12, 112, 100, "Microgrid"),
+			_component_node("h3", "component", "house", "House 3", 260, 12, 112, 100, "Microgrid"),
+			_component_node("mg1_bus", "component", "microgrid", "Microgrid 1", 388, 20, 125, 80, "Microgrid"),
+			_component_node("pcc", "pcc", "pcc", "Grid tie (PCC)", 535, 14, 165, 92, "PCC", {"role": "pcc"}),
+			_connector_node(data, "conn_mg_l", "MG L (5-port)", 20, 148, 210, 64, 5, [prew_l, prew_l]),
+			_connector_node(data, "conn_mg_n", "MG N (5-port)", 240, 148, 210, 64, 5, [prew_n, prew_n]),
+			_connector_node(data, "conn_mg_pe", "MG PE (5-port)", 460, 148, 240, 64, 5, [prew_pe, prew_pe]),
+			_connector_node(data, "conn_tie_l", "Tie L", 25, 244, 150, 58, 2, [tie_pre_l]),
+			_connector_node(data, "conn_tie_n", "Tie N", 185, 244, 150, 58, 2, [tie_pre_n]),
+			_connector_node(data, "conn_tie_pe", "Tie PE", 345, 244, 150, 58, 2, [tie_pre_pe]),
+			_component_node("h4", "component", "house", "House 1", 24, 370, 96, 92, "Microgrid", {"replica": true}),
+			_component_node("h5", "component", "house", "House 2", 130, 370, 96, 92, "Microgrid", {"replica": true}),
+			_component_node("h6", "component", "house", "House 3", 236, 370, 96, 92, "Microgrid", {"replica": true}),
+			_component_node("mg2_bus", "component", "microgrid", "Microgrid 2", 388, 376, 125, 76, "Microgrid", {"replica": true}),
+			_component_node("pcc2", "pcc", "pcc", "Grid tie", 535, 370, 165, 84, "PCC", {"role": "pcc", "replica": true}),
+			_component_node("h7", "component", "house", "House 1", 24, 536, 96, 92, "Microgrid", {"replica": true}),
+			_component_node("h8", "component", "house", "House 2", 130, 536, 96, 92, "Microgrid", {"replica": true}),
+			_component_node("h9", "component", "house", "House 3", 236, 536, 96, 92, "Microgrid", {"replica": true}),
+			_component_node("mg3_bus", "component", "microgrid", "Microgrid 3", 388, 542, 125, 76, "Microgrid", {"replica": true}),
+			_component_node("pcc3", "pcc", "pcc", "Grid tie", 535, 536, 165, 84, "PCC", {"role": "pcc", "replica": true}),
 		],
 		"cables": [
 			{
@@ -520,9 +597,9 @@ static func microgrid(data: RefCounted) -> Dictionary:
 			},
 		],
 		"snow_zones": [
-			_zone("z_mg1", [20, 266, 680, 40], 1.0, 15000.0),
-			_zone("z_mg2", [20, 470, 680, 40], 1.0, 15000.0),
-			_zone("z_mg3", [20, 678, 680, 40], 1.0, 15000.0),
+			_zone("z_mg1", [20, 316, 680, 40], 1.0, 15000.0),
+			_zone("z_mg2", [20, 482, 680, 40], 1.0, 15000.0),
+			_zone("z_mg3", [20, 646, 680, 40], 1.0, 15000.0),
 		],
 	}
 
@@ -606,14 +683,14 @@ static func deep_heater(data: RefCounted) -> Dictionary:
 		"phase_label": "DEEP WIRING - ONE AC LOAD",
 		"difficulty": "deep",
 		"subtitle": "Size the breaker, then wire line, neutral and earth.",
-		"intro_text": "A %d V, %d W heater draws %.1f A continuously. The 125%% continuous-load rule needs %.1f A of capacity, so the wire is 12 AWG (25 A ampacity). Choose the breaker that is at least %.1f A but does not exceed 25 A." % [int(float(heater.get("voltage_v", 120.0))), int(watts), current, current * 1.25, current * 1.25],
+		"intro_text": "A %d V, %s heater draws %.1f A continuously. The 125%% continuous-load rule needs %.1f A of capacity, so the wire is 12 AWG (25 A ampacity). Choose the breaker that is at least %.1f A but does not exceed 25 A." % [int(float(heater.get("voltage_v", 120.0))), Units.format_power(watts), current, current * 1.25, current * 1.25],
 		"real_world": "Breakers protect the wire, not the load: 12 AWG copper is good for 25 A, so the 20 A breaker trips before the wire overheats. The protective earth bonds the heater's metal case.",
-		"done_text": "Heater circuit complete: 12 AWG wire, 20 A breaker, protective earth bonded at both ends. %d W of heat is melting the snow." % int(watts),
+		"done_text": "Heater circuit complete: 12 AWG wire, 20 A breaker, protective earth bonded at both ends. %s of heat is melting the snow." % Units.format_power(watts),
 		"power_w": watts,
 		"grid_present": true,
 		"nodes": [
 			_component_node("ac_breaker", "breaker", "breaker", "AC breaker\n(open)", 30, 70, 220, 130, "Breaker", {"role": "breaker", "rating_a": 20.0}),
-			_component_node("heater", "component", "heater", "Heater\n120 V 1500 W", 470, 70, 210, 150, "Heater"),
+			_component_node("heater", "component", "heater", "Heater\n120 V 1.5 kW", 470, 70, 210, 150, "Heater"),
 			_connector_node(data, "conn_l", "L splice", 40, 360, 170, 86, 2, [_conductor(data, "ac_line", 12, current, true)]),
 			_connector_node(data, "conn_n", "N splice", 220, 360, 170, 86, 2, [_conductor(data, "ac_neutral", 12, current, true)]),
 			_connector_node(data, "conn_pe", "PE splice", 400, 360, 170, 86, 2, [_conductor(data, "ac_pe", 12, 0.0, false)]),
@@ -686,7 +763,7 @@ static func deep_house(data: RefCounted) -> Dictionary:
 		_component_node("inverter", "component", "inverter", "Hybrid inverter", 545, 20, 160, 140, "Hybrid inverter"),
 		_component_node("isolator", "switch", "isolator", "DC isolator", 555, 180, 150, 64, "Breaker", {"role": "switch"}),
 		_component_node("battery", "component", "battery", "Battery 51.2 V", 25, 285, 170, 100, "Battery"),
-		_component_node("heater", "component", "heater", "Heater\n120 V 1500 W", 565, 420, 145, 140, "Heater"),
+		_component_node("heater", "component", "heater", "Heater\n120 V 1.5 kW", 565, 420, 145, 140, "Heater"),
 		_connector_node(data, "conn_dc_pos", "DC+ splice", 170, 185, 150, 66, 2, [_conductor(data, "pv_pos", 10, imp, false)]),
 		_connector_node(data, "conn_dc_neg", "DC- splice", 340, 185, 150, 66, 2, [_conductor(data, "pv_neg", 10, imp, false)]),
 		_connector_node(data, "conn_bat_pos", "BAT+ splice", 230, 290, 120, 64, 2, [_conductor(data, "bat_pos", 8, battery_current, false)]),
@@ -780,18 +857,18 @@ static func deep_microgrid(data: RefCounted) -> Dictionary:
 		"grid_present": false,
 		"initial_switches": {"pcc": true},
 		"nodes": [
-			_component_node("h1", "component", "house", "House 1", 25, 20, 100, 78, "Microgrid"),
-			_component_node("h2", "component", "house", "House 2", 145, 20, 100, 78, "Microgrid"),
-			_component_node("h3", "component", "house", "House 3", 265, 20, 100, 78, "Microgrid"),
-			_component_node("mg_bus", "component", "microgrid", "Microgrid", 520, 24, 170, 72, "Microgrid"),
-			_component_node("br_h1", "breaker", "breaker", "House 1\nbreaker", 25, 128, 130, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
-			_component_node("br_h2", "breaker", "breaker", "House 2\nbreaker", 175, 128, 130, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
-			_component_node("br_h3", "breaker", "breaker", "House 3\nbreaker", 325, 128, 130, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
-			_component_node("pcc", "pcc", "pcc", "Grid tie (PCC)\nclosed", 515, 125, 180, 72, "PCC", {"role": "pcc"}),
-			_component_node("transfer", "switch", "transfer", "Transfer switch", 515, 222, 180, 66, "Islanding", {"role": "transfer"}),
-			_connector_node(data, "conn_tie_l", "Tie L", 25, 322, 200, 64, 2, [prew_l]),
-			_connector_node(data, "conn_tie_n", "Tie N", 250, 322, 200, 64, 2, [prew_n]),
-			_connector_node(data, "conn_tie_pe", "Tie PE", 475, 322, 210, 64, 2, [prew_pe]),
+			_component_node("h1", "component", "house", "House 1", 20, 14, 112, 100, "Microgrid", {"house_breaker": "br_h1"}),
+			_component_node("h2", "component", "house", "House 2", 140, 14, 112, 100, "Microgrid", {"house_breaker": "br_h2"}),
+			_component_node("h3", "component", "house", "House 3", 260, 14, 112, 100, "Microgrid", {"house_breaker": "br_h3"}),
+			_component_node("mg_bus", "component", "microgrid", "Microgrid", 500, 18, 190, 88, "Microgrid"),
+			_component_node("br_h1", "breaker", "breaker", "House 1\nbreaker", 20, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
+			_component_node("br_h2", "breaker", "breaker", "House 2\nbreaker", 140, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
+			_component_node("br_h3", "breaker", "breaker", "House 3\nbreaker", 260, 138, 112, 64, "Breaker", {"role": "breaker", "rating_a": 20.0}),
+			_component_node("pcc", "pcc", "pcc", "Grid tie (PCC)\nclosed", 500, 134, 190, 72, "PCC", {"role": "pcc"}),
+			_component_node("transfer", "switch", "transfer", "Transfer switch", 500, 232, 190, 66, "Islanding", {"role": "transfer"}),
+			_connector_node(data, "conn_tie_l", "Tie L", 25, 340, 200, 64, 2, [prew_l]),
+			_connector_node(data, "conn_tie_n", "Tie N", 250, 340, 200, 64, 2, [prew_n]),
+			_connector_node(data, "conn_tie_pe", "Tie PE", 475, 340, 210, 64, 2, [prew_pe]),
 		],
 		"cables": [
 			{

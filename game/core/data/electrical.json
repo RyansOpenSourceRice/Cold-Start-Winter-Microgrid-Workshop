@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "sources": ["docs/RESEARCH.md"],
   "notes": "Training values, internally consistent for the game. Confirm against docs/RESEARCH.md before claiming code compliance.",
   "system": {
@@ -456,7 +456,7 @@
   "loads": [
     {
       "id": "heater_1500w",
-      "name": "Electric heater 120 V 1500 W",
+      "name": "Electric heater 120 V 1.5 kW",
       "voltage_v": 120,
       "watts": 1500,
       "current_a": 12.5,
@@ -468,7 +468,7 @@
     },
     {
       "id": "heater_1500w_240v",
-      "name": "Electric heater 240 V 1500 W (optional)",
+      "name": "Electric heater 240 V 1.5 kW (optional)",
       "voltage_v": 240,
       "watts": 1500,
       "current_a": 6.25,
