@@ -47,6 +47,8 @@ func test_about_legal_copy_is_accurate() -> String:
 		return "About & Legal should render GameInfo.VERSION"
 	if not main_source.contains("no pre-made assets are used"):
 		return "About & Legal should state that no pre-made assets are used"
+	if not main_source.contains("music and sound effects"):
+		return "About & Legal should disclose AI-generated music and sound effects"
 	if main_source.contains("pre-made assets and AI use"):
 		return "About & Legal still implies pre-made assets were used"
 	if main_source.contains("are disclosed on the itch.io page") and main_source.contains("pre-made assets are disclosed"):

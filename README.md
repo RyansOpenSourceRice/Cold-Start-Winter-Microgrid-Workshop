@@ -27,6 +27,7 @@ the snow with the power you deliver.
 - Every move has a text instruction, and every technical name has a tooltip and a glossary entry.
 - Houses show `NO POWER`, `CONNECTED` or `POWER ON`, and power is displayed in SI units (`400 W`, `1.2 kW`, `3.6 kW`).
 - Microgrid levels separate power wiring from data links: Ethernet, RS-485 and CAN cables carry measurements, battery limits and commands, never load current. Data never lands on a lever connector.
+- Calm instrumental background music (three original winter-solstice tracks, no lyrics) and soft interface sound effects; Settings -> Sound turns both off or on.
 - Settings include reduced motion, sound, high-contrast wire labels and larger text.
 
 ## Safety
@@ -36,7 +37,7 @@ electrician for real work.
 
 ## AI and asset disclosure
 
-- Built for Devs That Jam DTJ36 #33 with AI assistance (code, copy, generated vector art, tests); no pre-made assets are used. AI use is disclosed on the [itch.io page](https://ryansopensourcerice.itch.io/cold-start-winter-microgrid-workshop) and jam submission form.
+- Built for Devs That Jam DTJ36 #33 with AI assistance (code, copy, generated vector art, music, sound effects, tests); no pre-made assets are used. AI use is disclosed on the [itch.io page](https://ryansopensourcerice.itch.io/cold-start-winter-microgrid-workshop) and jam submission form.
 - Third-party components and font licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and inside the game's About and Legal screen.
 
 ## Development

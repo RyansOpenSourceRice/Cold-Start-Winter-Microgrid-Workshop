@@ -1,0 +1,106 @@
+{
+  "music": [
+    {
+      "id": "first_light_frost",
+      "title": "First Light Frost",
+      "model": "minimax:music@2.6",
+      "seed": 41001,
+      "prompt": "Create a calm, secular winter solstice instrumental background piece for a cozy solar-microgrid wiring workshop at first light. Warm felt piano with soft sustain, a gentle low analog pad, sparse glassy mallet notes, and a very quiet pulsing synth like a distant steady heartbeat. About 72 BPM in C major. Frost melting on solar panels, pale gold sun returning after the longest night, warm windows, patient hands. Instrumental only: no vocals, no lyrics, no spoken words, no choir, no chanting, no bells, no organ, no hymns, no religious references. Gentle, soothing, hopeful, minimal and steady: no dramatic build, no drop, no loud percussion, no sudden changes; keep a consistent soft texture suitable for a seamless background loop. Clean, warm, spacious production with soft transients and controlled low end.",
+      "start_s": 4.0,
+      "loop_s": 78.0,
+      "xfade_s": 2.5
+    },
+    {
+      "id": "longest_night_workshop",
+      "title": "Longest Night Workshop",
+      "model": "minimax:music@2.6",
+      "seed": 41002,
+      "prompt": "Create a calm, secular winter solstice instrumental background piece for a quiet workshop on the longest night. Soft analog pad, muted plucked strings, warm low bass hum, distant airy wind and fine snow texture, a few delicate marimba-like notes. About 68 BPM in D dorian, quiet and grounded. Snow outside, a small heater, copper connectors on a workbench, waiting for dawn. Instrumental only: no vocals, no lyrics, no spoken words, no choir, no chanting, no bells, no organ, no hymns, no religious references. Soothing, patient, slightly mysterious but safe, minimal and steady: no dramatic build, no drop, no loud drums, no sudden changes; consistent texture suitable for a seamless background loop. Warm, intimate, spacious production, soft transients, controlled low end.",
+      "start_s": 4.0,
+      "loop_s": 78.0,
+      "xfade_s": 2.5
+    },
+    {
+      "id": "returning_sun",
+      "title": "Returning Sun",
+      "model": "minimax:music@2.6",
+      "seed": 41003,
+      "prompt": "Create a calm, secular winter solstice instrumental background piece about the returning sun and the first watt of power after a long cold night. Gentle fingerpicked acoustic and harp-like plucks, soft felt piano, mellow warm synth pad, very light brushed shaker pulse, and a subtle rising warmth in the harmony without a big climax. About 76 BPM in F major. Frost sparkling, solar panels catching low light, snow slowly melting, quiet satisfaction. Instrumental only: no vocals, no lyrics, no spoken words, no choir, no chanting, no bells, no organ, no hymns, no religious references. Warm, hopeful, calm, minimal and steady: no dramatic build, no drop, no loud percussion, no sudden changes; consistent texture suitable for a seamless background loop. Polished, airy, soft production with controlled low end.",
+      "start_s": 4.0,
+      "loop_s": 78.0,
+      "xfade_s": 2.5
+    }
+  ],
+  "sfx": [
+    {
+      "id": "ui_open",
+      "model": "stability-ai/stable-audio-2.5",
+      "seed": 52001,
+      "duration": 1,
+      "steps": 8,
+      "cfg_scale": 3.0,
+      "max_output_s": 0.45,
+      "prompt": "A single soft airy panel-open whoosh for a calm game interface, short gentle upward breath of filtered noise with a faint warm wooden tap at the start, quiet and pleasant, dry close sound effect, no music, no melody, no voice, no speech, no ambient bed, no long reverb tail, fades to silence."
+    },
+    {
+      "id": "ui_toggle",
+      "model": "stability-ai/stable-audio-2.5",
+      "seed": 52002,
+      "duration": 1,
+      "steps": 8,
+      "cfg_scale": 3.0,
+      "max_output_s": 0.3,
+      "prompt": "A single gentle tactile toggle switch click for a calm game interface, one soft small mechanical detent tick with a tiny warm plastic body resonance, quiet and satisfying, dry close sound effect, no music, no melody, no voice, no speech, no ambient bed, no long reverb tail, fades to silence."
+    },
+    {
+      "id": "ui_start",
+      "model": "stability-ai/stable-audio-2.5",
+      "seed": 52003,
+      "duration": 1,
+      "steps": 8,
+      "cfg_scale": 3.0,
+      "max_output_s": 0.8,
+      "prompt": "A single short warm start chime for a calm winter workshop game, two soft felt-mallet notes rising gently in a major interval with a tiny relay click underneath, encouraging and quiet, dry close sound effect, no music bed, no voice, no speech, no ambient bed, no long reverb tail, fades to silence."
+    },
+    {
+      "id": "ui_pick",
+      "model": "stability-ai/stable-audio-2.5",
+      "seed": 52004,
+      "duration": 1,
+      "steps": 8,
+      "cfg_scale": 3.0,
+      "max_output_s": 0.4,
+      "prompt": "A single soft cable or small hand-tool pickup tick for a calm game interface, one short muted plastic-and-rubber click with a tiny brush of sleeve movement, quiet and tactile, dry close sound effect, no music, no melody, no voice, no speech, no ambient bed, no long reverb tail, fades to silence."
+    },
+    {
+      "id": "ui_ok",
+      "model": "stability-ai/stable-audio-2.5",
+      "seed": 52005,
+      "duration": 1,
+      "steps": 8,
+      "cfg_scale": 3.0,
+      "max_output_s": 0.6,
+      "prompt": "A single satisfying lever-connector latch click followed by a soft warm confirmation blip for a calm game interface, crisp small clamp snap with a pleasant muted wooden body tone and one gentle mallet note, quiet and reassuring, dry close sound effect, no music bed, no voice, no speech, no ambient bed, no long reverb tail, fades to silence."
+    },
+    {
+      "id": "ui_error",
+      "model": "stability-ai/stable-audio-2.5",
+      "seed": 52006,
+      "duration": 1,
+      "steps": 8,
+      "cfg_scale": 3.0,
+      "max_output_s": 0.5,
+      "prompt": "A single soft muted low double-thud nudge for a calm game interface when a choice is not right, gentle rounded damped wooden knock repeated once softly, low and non-startling, no buzzer, no alarm, no harsh beep, dry close sound effect, no music, no melody, no voice, no speech, no ambient bed, no long reverb tail, fades to silence."
+    },
+    {
+      "id": "ui_complete",
+      "model": "stability-ai/stable-audio-2.5",
+      "seed": 52007,
+      "duration": 2,
+      "steps": 8,
+      "cfg_scale": 3.0,
+      "max_output_s": 1.6,
+      "prompt": "A single calm success flourish for a winter workshop game: three warm soft mallet chime notes rising gently in a major key with a light sparkling snow shimmer, quietly celebratory and soothing, dry close sound effect, no long music bed, no voice, no speech, no ambient bed, no long reverb tail, fades to silence."
+    }
+  ]
+}

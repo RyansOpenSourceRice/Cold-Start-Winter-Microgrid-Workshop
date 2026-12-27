@@ -154,6 +154,13 @@ Wires route in the gaps: P1 bottom (y = 436) to L+/L- bottom ports via 20 px-rad
 - Lamp / first light: warm disc `#f7c948` radius 18 px with two static concentric rings (radius 28 at 35% alpha, radius 40 at 14% alpha) drawn as circles, plus the `lamp-glow.svg` sprite at low alpha; no runtime glow shader. Turning on is the payoff beat (140 ms fade) and is paired with "First light!" copy.
 - Melting payoff (cosmetic only, never changes state): up to 24 drips (3–6 px `ice` circles, falling 40–80 px over 0.6 s, fading 0.4) and 6 four-point sparkles (10–16 px, snow tint) emitted at active melt zones. Seed per zone for repeatable screenshots; all omitted when reduced motion is on; drawn in one `_draw` layer above snow and below the HUD.
 
+### Audio direction (v0.4.0)
+
+- **Mood:** calm, warm, secular winter solstice - longest night, returning light, frost, melting snow, a quiet workshop and the first watt of power. No lyrics, vocals, speech, choir, bells, hymns, organ, chanting or religious references.
+- **Music:** three instrumental tracks (`First Light Frost` 72 BPM C major felt piano/pad/mallet; `Longest Night Workshop` 68 BPM D dorian pad/plucked strings/low hum; `Returning Sun` 76 BPM F major harps/piano/pad/soft shaker). Gentle, minimal, no dramatic build or drop; edited to 78 s seamless loops and normalized around -20 LUFS. Play on the Music bus at -14 dB in fixed order with crossfades, never mixed louder than interface sounds or reading.
+- **Sound effects:** short, dry, soft-transient interface cues on the SFX bus at -6 dB, normalized around -16 LUFS: `ui_open` airy whoosh; `ui_toggle` tactile detent; `ui_start` two-note mallet chime + tiny relay click; `ui_pick` cable/tool pickup tick; `ui_ok` lever/latch snap + warm confirmation; `ui_error` muted low double-thud (never buzzer/alarm/red); `ui_complete` rising three-note mallet chime with snow shimmer. Cues use the amber/slate non-alarming error convention even in sound.
+- **Control:** Settings -> Sound is the single mute/pause control for music and SFX (voice bus reserved but unused); default on. No random music selection or time-of-day audio changes. Audio provenance is in `tools/audio/audio_manifest.json`.
+
 ## 4. Interaction and copy conventions
 
 - **Instruction sentence:** one imperative sentence starting with a verb, naming the part and role, at most 76 characters so it fits two lines at 24 px in 552 px (also at 115%). Examples: "Drag the red PV+ wire to the lever connector." / "Tap the lever to open port 1." / "Seat the PV- conductor in port 2." / "Close the lever to clamp the PV+ wire." / "Tap the breaker to start the heater." Avoid "simply", "just", "click here"; no brand names.

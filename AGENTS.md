@@ -15,7 +15,7 @@ Guidance for AI agents working in this repository. This is a validated subset of
 ## Required commands
 
 ```sh
-godot --headless --path game --import                                # fresh checkout: import generated SVG sprites
+godot --headless --path game --import                                # fresh checkout: import generated SVG sprites and audio
 godot --headless --path game --script res://tests/run_unit_tests.gd   # unit tests
 godot --headless --path game -- --e2e                                # headless E2E smoke
 godot --headless --path game --export-release "Web" build/web/index.html   # web export (standard Godot 4.8 build)
@@ -32,6 +32,7 @@ Run the unit tests, the headless E2E, the Web export and pre-commit before claim
 - **TDD for the core.** Electrical rules and tutorial steps are written as failing tests in `game/tests/` first, then implemented in `game/core/`.
 - **Deterministic simulation.** No engine physics, no time-of-day or random inputs in game state; fixed-step math only. Cosmetic animation may use randomness.
 - **Power vs data.** Data cables (Ethernet/RJ45, RS-485/Modbus, CAN) carry measurements, limits and commands only; they are not power conductors, never land on lever connectors and use `game/core/data_layer.gd`. Generated hardware sprites come from `tools/art/generate_hardware_assets.py`; commit the generator with outputs.
+- **Generated audio.** Music and SFX come from `tools/audio/generate_audio.py` (Runware MiniMax Music 2.6, Replicate Stable Audio 2.5); commit the generator, `prompts.json`, `audio_manifest.json` and final OGG/WAV plus `.import` files. Keys only from `RUNWARE_API_KEY`/`REPLICATE_API_TOKEN` env vars; never write them into files, docs or logs. Music is instrumental secular winter-solstice (no lyrics/vocals/religious motifs); no pre-made audio. Voice prompts remain deferred.
 - **Sub-agents.** Use sub-agents for independent research and for parallel work in separate directories (`game/core/`, `game/scripts/`, `docs/`); do not let two writers touch the same file.
 - **No secrets.** Never write tokens, PATs, API keys or `.env` content into repository files, docs, plans or logs. The global Kilo config contains live keys; never copy it.
 - **Docs stay current.** Update `CHANGELOG.md`, `DESIGN.md`, `SPECIFICATION.md`, `ROADMAP.md` and `docs/SESSION_LOG.md` as part of the change; never retroactively.

@@ -46,3 +46,7 @@ tools/e2e/out/
 
 # Node tooling used by CI smoke tests
 node_modules/
+
+# Python helper caches
+__pycache__/
+*.pyc

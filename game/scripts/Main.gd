@@ -27,6 +27,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_title_screen()
 	_build_modal()
+	Sfx.start_music()
 	_detect_e2e()
 	if "--e2e" in OS.get_cmdline_user_args():
 		_run_e2e_smoke.call_deferred()
@@ -113,6 +114,7 @@ func _e2e_snapshot() -> Dictionary:
 		"last_error": {},
 		"modal_open": false,
 		"finished": false,
+		"audio": Sfx.debug_snapshot(),
 	}
 	if _modal.visible:
 		snap["screen"] = "modal"
@@ -466,8 +468,10 @@ func _show_settings() -> void:
 			if _workshop != null:
 				_workshop.apply_settings())
 	_add_setting_toggle("sound", "Sound",
-		"Turns interface sounds, music and voice prompts on or off. Voice prompts are added after the provider is chosen.",
-		Settings.sound_enabled, func(v: bool) -> void: Settings.sound_enabled = v)
+		"Turns interface sound effects and background music on or off. Voice prompts are not included.",
+		Settings.sound_enabled, func(v: bool) -> void:
+			Settings.sound_enabled = v
+			Sfx.set_sound_enabled(v))
 	_add_setting_toggle("contrast", "High-contrast wire labels",
 		"Adds text tags (PV+, PV-, L, N, PE) beside every wire run for easier reading.",
 		Settings.high_contrast_wires, func(v: bool) -> void: Settings.high_contrast_wires = v)
@@ -519,7 +523,7 @@ func _show_about() -> void:
 	Sfx.play("ui_open")
 	_open_modal("About & Legal")
 	_add_modal_text("Cold Start: Winter Microgrid Workshop is a short, browser-first training game about wiring a solar microgrid with lever connectors, then melting snow with the power you deliver.")
-	_add_modal_text("Version %s. Licensed Apache-2.0. AI-assisted creation: all gameplay assets are original to this project; no pre-made assets are used. AI use is disclosed on the itch.io page." % GameInfo.VERSION)
+	_add_modal_text("Version %s. Licensed Apache-2.0. AI-assisted creation: all gameplay assets are original to this project; no pre-made assets are used. AI-generated code, copy, vector art, music and sound effects are disclosed on the itch.io page." % GameInfo.VERSION)
 	_add_modal_text("Training aid only. It is not a substitute for local electrical code or a licensed electrician.")
 	_add_modal_text("Open-source components: Godot Engine 4.8 (MIT). See THIRD_PARTY_NOTICES.md for the full list and license texts.")
 	_add_close_button()
@@ -530,9 +534,10 @@ func _show_about() -> void:
 func _run_e2e_smoke() -> void:
 	var ok := true
 	var message := "OK"
-	if _title_label.text != GameInfo.TITLE or Glossary.count() < 20 or AppState.version != GameInfo.VERSION:
+	var audio: Dictionary = Sfx.debug_snapshot()
+	if _title_label.text != GameInfo.TITLE or Glossary.count() < 20 or AppState.version != GameInfo.VERSION or int(audio.get("music_tracks", 0)) != 3 or int(audio.get("sfx_cues", 0)) != 7:
 		ok = false
-		message = "title shell check failed"
+		message = "title shell audio check failed"
 
 	# Drive the title -> workshop -> results flow for Phase 1 through real handlers.
 	if ok:
