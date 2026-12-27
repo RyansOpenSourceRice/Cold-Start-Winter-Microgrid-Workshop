@@ -10,15 +10,20 @@
   },
   "packageRules": [
     {
+      "description": "Wait a week before proposing newly published versions",
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "Pin GitHub Actions to commit SHAs and group them",
       "matchManagers": ["github-actions"],
       "groupName": "github-actions",
       "pinDigests": true
     },
     {
-      "description": "Group .NET package updates and automerge safe patch updates",
-      "matchManagers": ["nuget"],
-      "groupName": "nuget packages"
+      "description": "Group Playwright browser-test dependencies",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["playwright"],
+      "groupName": "playwright"
     },
     {
       "description": "Automerge patch updates once CI is green",
@@ -29,12 +34,6 @@
       "description": "Do not automerge major versions",
       "matchUpdateTypes": ["major"],
       "automerge": false
-    },
-    {
-      "description": "Automerge development/test dependency updates",
-      "matchManagers": ["nuget"],
-      "matchPackageNames": ["xunit", "xunit.runner.visualstudio", "Microsoft.NET.Test.Sdk"],
-      "automerge": true
     }
   ]
 }
