@@ -15,6 +15,7 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 - Flat 2D drawing of recognisable real hardware: PV panels with cell matrix, aluminium frame and factory leads with PV cable couplers; charcoal lever connectors with hinged amber levers, clamp ports, test slot, strip length and rating print; DIN-rail miniature circuit breaker; rotary DC isolator; enclosed grid-tie and transfer switches; hybrid inverter with heatsink fins, display and terminals; battery with terminals and state-of-charge bars; convector heater; junction box; houses with snow and lit windows when powered.
 - Wire role tags (`PV+`, `PV-`, `L`, `N`, `PE`, `BAT+`, `BAT-`) on fan lines, cable gauge captions (`2 x 10 AWG`), and `docs/RESEARCH.md` plus `docs/ART_DIRECTION.md`.
 - Scripted VLA interaction runner (`tools/vla/run_vla.mjs`) driving the exported browser build with screenshots at each action; wired into the `web-export` CI job with uploaded artifacts.
+- itch.io store and promo image renderer (`tools/store/render_itch_assets.mjs`) that turns three real gameplay screenshots in `tools/store/sources/` into the page banner, frost background, embedded background, social media image, favicon, 21:9 wide cover and transparent horizontal logo; usage and placement documented in `tools/store/README.md` and `docs/ART_DIRECTION.md`.
 
 ### Changed
 
