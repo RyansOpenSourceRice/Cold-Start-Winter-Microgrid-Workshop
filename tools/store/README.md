@@ -22,12 +22,13 @@ Three screenshots captured from the exported Web build live in `sources/`:
 | --- | --- | --- |
 | `first-light-intro.png` | Browser E2E step `02-first_light-intro.png` (First Light intro card) | banner, wide cover |
 | `first-light-complete.png` | Browser E2E step `09-first_light-complete-lit.png` (First Light solved, lamp lit, 400 W) | banner, social, wide cover |
-| `deep-microgrid.png` | Browser E2E step `85-deep_microgrid-complete-lit.png` (Deep Microgrid islanded, lit houses, 3.6 kW) | banner, social, wide cover |
+| `deep-microgrid.png` | Browser E2E step `96-deep_microgrid-complete-lit.png` (Deep Microgrid islanded, lit houses, data monitor, 3.6 kW) | banner, social, wide cover |
 
 Refresh them from a new build with `node tools/e2e/run_browser_e2e.mjs build/web artifacts/browser-e2e`
 and copy `artifacts/browser-e2e/02-first_light-intro.png`,
 `artifacts/browser-e2e/09-first_light-complete-lit.png` and
-`artifacts/browser-e2e/85-deep_microgrid-complete-lit.png` into `tools/store/sources/`.
+`artifacts/browser-e2e/96-deep_microgrid-complete-lit.png` into `tools/store/sources/` (step numbers
+shift when new action screenshots are added; check the summary/screenshot list).
 
 ## Outputs and where they go on itch.io
 

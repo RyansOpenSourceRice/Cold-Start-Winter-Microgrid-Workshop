@@ -189,7 +189,18 @@ Existing 20 terms (keep in `game/autoload/Glossary.gd`): PV, Solar panel, Microg
 | Listing (listed equipment) | Independent certification that equipment meets a safety standard, such as UL or ENEC. | Code compliance depends on listed equipment and its instructions; unlisted parts void the basis of the design. | NEC 110.2, 110.3(B); IEC 62548 |
 | Feeder | The conductors between a supply or panel and a downstream panel or microgrid node. | Feeder current is the sum of downstream loads, so a 3-house feeder (37.5 A) is too big for a 30 A lever connector. | NEC Article 100, 215 |
 
-## 6. What we simplify
+## 6. Microgrid data and control layer
+
+Microgrids use **two separate networks**: power conductors that carry load current, and a low-voltage data/control layer that carries measurements, status, limits and commands. Data links never substitute for power wiring.
+
+- **Why data is needed:** a microgrid controller needs live power, voltage, frequency, battery state of charge and current limits to decide when to charge, curtail a load, close a relay or island the grid. Inverters need battery BMS limits so they stay inside the battery's safe charge/discharge current and temperature.
+- **Ethernet (IEEE 802.3, RJ45):** common at the controller/gateway/IT level, linking a controller to inverters, smart meters, gateways and smart relays. An Ethernet cable carries digital signals and very low power; Power over Ethernet (IEEE 802.3af/at/bt) can run small network devices only, not household AC or DC loads.
+- **RS-485 (TIA/EIA-485) with Modbus RTU:** a low-voltage serial field bus common between hybrid inverters, controllers and smart meters. Modbus registers report power, voltage, frequency and setpoints; SunSpec Modbus defines common DER/inverter register maps.
+- **CAN (ISO 11898):** a low-voltage field bus widely used between a battery management system (BMS) and inverter, reporting state of charge, pack voltage, temperature, charge/discharge current limits and contactor state.
+- **Isolation and separation:** data cables are low-voltage/isolated from mains, use their own jacks/terminals and must never land on AC/DC power terminals or lever connectors. In the game, data links are a state/teaching model, not a protocol simulator; no actual Ethernet/Modbus/CAN frames or timing are simulated.
+- **Representative telemetry in the game:** main `microgrid` shows `PV 3.6 kW · Load 3 x 1.5 kW · Grid export 3.6 kW · Battery 78% · 50 A charge limit · 60.0 Hz`; `deep_microgrid` shows the outage case `Grid 0 W (outage) · Battery 82% · Islanded 60.0 Hz`. These are representative values consistent with the 3-panel/1.5 kW house model, not measured field data.
+
+## 7. What we simplify
 
 - **Rules, not circuit simulation.** The core checks connectivity, polarity, voltage class, port count, connector current, ampacity, the 125% continuous rule and breaker coordination. It does not compute voltage drop, impedance, fault current, arc flash, or power flow transients.
 - **No installation derating.** No conduit or raceway fill, no bundling or ambient temperature correction, no 60/75/90 degC terminal choice beyond the stated 75 degC assumption, no thermal model of wires, connectors or breakers. Temperature coefficients are used for the cold/hot string checks only; temperature is not simulated.
@@ -202,8 +213,9 @@ Existing 20 terms (keep in `game/autoload/Glossary.gd`): PV, Solar panel, Microg
 - **Connector checks are per conductor.** The core compares each conductor's current to the connector rating without summing parallel source currents, and does not apply the 125% margin to the connector. The battery circuit (30 A) is routed through a 30 A lever connector for teaching symmetry; a real install lands battery cables on breaker and inverter terminals or uses a higher-rated connector.
 - **Cable work is simplified.** A wrapped cable routes as one drag; no bend radius, gland, strain relief, strip quality or torque check.
 - **Data extras.** The 240 V heater, 4 AWG and 2 AWG battery cables and 8 AWG AC feeder wires exist for comparison and deep-mode diagnostics; the main path uses the 120 V heater, 8 AWG battery cable and 12 AWG AC.
+- **Data layer is not protocol simulation.** Ethernet, RS-485/Modbus and CAN are represented by media ID, tag, port and route rules. No IP addressing, Modbus registers, CAN arbitration, bandwidth, latency, cybersecurity or actual device configuration are simulated; telemetry is fixed representative copy.
 
-## 7. Sources
+## 8. Sources
 
 1. NFPA 70, National Electrical Code 2023 (NEC), Articles 100, 110, 210, 240, 250, 310, 408, 690, 702, 705, 706, 710. Accessed via the public excerpts and summaries below.
 2. ICC Digital Codes, 2021 International Solar Energy Provisions (NEC Article 690 excerpts): 690.9 Overcurrent Protection - https://codes.iccsafe.org/s/ISEP2021P1/national-electrical-code-nec-solar-provisions/ISEP2021P1-NEC-Sec690.9 and 690.31 Wiring Methods - https://codes.iccsafe.org/s/ISEP2021P1/national-electrical-code-nec-solar-provisions/ISEP2021P1-NEC-Sec690.31
@@ -227,3 +239,8 @@ Existing 20 terms (keep in `game/autoload/Glossary.gd`): PV, Solar panel, Microg
 20. Seattle City Light, "Distributed Energy Resources Interconnection Handbook" (IEEE 1547-2018, UL 1741 SB) - https://web8.seattle.gov/city-light-engineering-standards/Home/GetPDF?libId=DIHhandbook&searchForfileName=2026+DER+IH+FINAL+WITH+COVER+cmpr.pdf
 21. Mayfield Renewables, "Code Corner: 2020 NEC 705.12(B)(3)(1) and (2)" (120% busbar rule) - https://www.mayfield.energy/technical-articles/code-corner-2020-nec-705-12b31-and-2/
 22. Standards cited by number: UL 1741 (inverters and interconnection equipment), IEEE 1547-2018 (DER interconnection and islanding), UL 486C (splicing wire connectors), IEC 60998 (connecting devices), IEC 60664 (insulation coordination), IEC 62852 (PV DC connectors), IEC 62930 and UL 4703 (PV wire), IEC 62619 (lithium battery safety), IEC 60904 (PV I-V measurement), UL 1973 (stationary battery safety).
+23. IEEE 802.3 Ethernet and IEEE 802.3af/at/bt Power over Ethernet (limited power to network devices, not household loads) - IEEE 802 standards, https://standards.ieee.org/ieee/802.3/
+24. Modbus Organization, "Modbus Application Protocol Specification" and "Modbus over Serial Line" (RTU/RS-485) - https://modbus.org/specs.php
+25. SunSpec Alliance, "SunSpec Modbus" DER/inverter/meter information models - https://sunspec.org/sunspec-modbus/
+26. TIA/EIA-485 electrical characteristics and ISO 11898 CAN bus (battery BMS/inverter communication) - public summaries at https://www.ti.com/lit/an/slla070d/slla070d.pdf and https://www.iso.org/standard/63648.html
+27. IEEE 1547-2018 and UL 1741 SB interconnection/anti-islanding requirements for inverter communication and grid support functions (also source 20 above).

@@ -5,7 +5,9 @@ extends SceneTree
 
 const SUITES := [
 	"res://tests/test_game_info.gd",
+	"res://tests/test_assets.gd",
 	"res://tests/test_data.gd",
+	"res://tests/test_data_layer.gd",
 	"res://tests/test_electrical.gd",
 	"res://tests/test_snow.gd",
 	"res://tests/test_workshop_state.gd",

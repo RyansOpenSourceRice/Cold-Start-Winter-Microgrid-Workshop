@@ -17,8 +17,8 @@ the snow with the power you deliver.
 
 1. **First Light** - connect one solar panel to the wall through a 2-port lever connector.
 2. **House Backup** - wire three panels as a string to a hybrid inverter, a battery and a heater load.
-3. **Microgrid** - wire the house feeder, microgrid node and grid-tie disconnect, then watch the pattern repeat across 3 houses per grid and 3 microgrids (27 panels) while the snow melts.
-4. **Deep Wiring** - optional panel-by-panel practice: deep solar panel, deep heater load, deep house and deep microgrid, with the same real checks.
+3. **Microgrid** - wire the house feeder, microgrid node, grid-tie disconnect and low-voltage data links (Ethernet, RS-485 and CAN), then watch the pattern repeat across 3 houses per grid and 3 microgrids (27 panels) while the snow melts.
+4. **Deep Wiring** - optional panel-by-panel practice: deep solar panel, deep heater load, complete house backup and deep microgrid, with the same real checks.
 
 ## How to play
 
@@ -26,6 +26,7 @@ the snow with the power you deliver.
 - Drag empty board space to pan, use the mouse wheel to zoom, and tap `Recenter` to restore the auto-frame.
 - Every move has a text instruction, and every technical name has a tooltip and a glossary entry.
 - Houses show `NO POWER`, `CONNECTED` or `POWER ON`, and power is displayed in SI units (`400 W`, `1.2 kW`, `3.6 kW`).
+- Microgrid levels separate power wiring from data links: Ethernet, RS-485 and CAN cables carry measurements, battery limits and commands, never load current. Data never lands on a lever connector.
 - Settings include reduced motion, sound, high-contrast wire labels and larger text.
 
 ## Safety

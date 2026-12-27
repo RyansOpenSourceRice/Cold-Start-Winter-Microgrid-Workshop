@@ -3,10 +3,11 @@
 Date: 2026-12-27. This is a separate VLA evaluation action, not a CI/CD E2E
 runtime test. Evidence came from the deterministic browser interaction E2E
 runner `tools/e2e/run_browser_e2e.mjs` (then under `tools/vla/` and labeled
-scripted VLA) against the `v0.2.0` Web build: 7/7 levels completed (3 main + 4
-deep), 86 action screenshots in `artifacts/browser-e2e/`, `browser-e2e-summary.json`
-with `ok: true`, 720 x 1280 canvas, no page or console errors. The question
-asked is recorded in `tools/vla/REAL_WORLD_PROMPT.md`.
+scripted VLA for v0.2.0) against the `v0.3.0` Web build: 7/7 levels completed
+(3 main + 4 deep), 97 action screenshots in `artifacts/browser-e2e/`,
+`browser-e2e-summary.json` with `ok: true`, 720 x 1280 canvas, no page or
+console errors, plus the v0.2.0 baseline of 86 screens. The question asked is
+recorded in `tools/vla/REAL_WORLD_PROMPT.md`.
 
 CI/CD E2E already covers functional runtime correctness. This evaluation asks
 the WHY/WHAT question from `tools/vla/WHY_WHAT_PROMPT.md`: it finds comprehension,
@@ -23,21 +24,30 @@ and it is not a merge gate.
   Result: `Power 1.2 kW`.
 - **Microgrid**: dragged the three-conductor house feeder, tapped 5-port L/N/PE
   connectors, dragged the tie feeder to the grid-tie PCC, tapped the tie
-  L/N/PE connectors, and closed the PCC. Result: `Power 3.6 kW` and all nine
-  houses (three microgrids x three houses) shown with yellow `POWER ON`
-  lighting.
+  L/N/PE connectors, routed Ethernet controller->inverter, CAN inverter->BMS,
+  RS-485 inverter->PCC meter and Ethernet controller->House 1 relay, and closed
+  the PCC. Result: `Power 3.6 kW`, all nine houses (three microgrids x three
+  houses) shown with yellow `POWER ON` lighting, four data links and `Data:`
+  telemetry in results.
 - **Deep Solar Panel**: routed panel leads to the PV junction, seated PV+/PV-,
   and closed the DC isolator. Result: `Power 400 W`.
-- **Deep Heater Load**: tapped the breaker, saw 15 A rejected as undersized for
-  the 15.6 A continuous load, reopened the options, chose 20 A, routed the
-  three-conductor heater cable, seated L/N/PE one by one and switched the
-  breaker on. Result: `Power 1.5 kW`.
-- **Deep House**: wired the three-panel string, DC isolator, hybrid inverter,
-  battery, 20 A breaker and grounded AC heater end to end. Result: `Power 1.2 kW`.
+- **Deep Heater Load** (`DEEP WIRING - ONE AC LOAD`): 15 A / 20 A / 30 A buttons
+  were present immediately with the `Breaker rating - choose one:` prompt and
+  at least 88 px tall; tapping the breaker kept them visible; 15 A was rejected
+  as undersized for the 15.6 A continuous load with the buttons hidden; tapping
+  the breaker reopened them; 20 A was accepted; routed the three-conductor
+  heater cable, seated L/N/PE one by one and switched the breaker on. Result:
+  `Power 1.5 kW`.
+- **Complete House Backup** (internal `deep_house`): wired the three-panel
+  string, DC isolator, hybrid inverter, battery, 20 A breaker and grounded AC
+  heater end to end; intro, menu, results and done text use `Complete House
+  Backup` / `House backup complete`, never `Deep House`. Result: `Power 1.2 kW`.
 - **Deep Microgrid**: closed House 1, 2 and 3 breakers (each house moved from
   `NO POWER` to `CONNECTED`), dragged the feeder to the PCC, seated tie L/N/PE,
+  routed the four data links (including controller->transfer switch Ethernet),
   opened the PCC for the grid outage and closed the transfer switch. Result:
-  `Power 3.6 kW`; all three houses lit `POWER ON`.
+  `Power 3.6 kW`; all three houses lit `POWER ON`; data monitor and results show
+  islanded telemetry (`Grid 0 W`, `Battery 82%`, `50 A`, `Islanded 60.0 Hz`).
 
 The run also checked the camera (background pan, mouse-wheel zoom and Recenter
 restore the auto-frame), that tapping a non-active house did nothing, that the
@@ -81,7 +91,16 @@ Concrete gaps between the game and a real bench:
    strain relief and routing; connectors move unless held in a fixture.
 6. **No transfer to new hardware.** The policy is hard-wired to this game's
    target list. A real bench has different connector mouldings, port angles,
-   label placement, breaker handles and terminal layouts.
+   label placement, breaker handles and terminal layouts. Generated lever
+   sprites and data jacks improve recognition but remain 2D illustrations, not
+   the real clamping mechanism or RJ45/RS-485/CAN connectors.
+7. **No data-network commissioning or verification.** The game checks media
+   match, one cable per jack and data-to-power separation, but real work needs
+   correct IP/Modbus/CAN settings, addressing, termination, shielding,
+   isolation, credentials/cybersecurity, firmware and live telemetry checks.
+   Data cables also look and plug differently from lever connectors, and a
+   real controller must be configured and tested before it is trusted to
+   command a breaker, inverter or transfer switch.
 
 ## 2. What would be needed to gain the skill?
 
@@ -137,7 +156,8 @@ and low-voltage, not an autonomous electrician. A skill ladder:
 - Metrics per subtask: strip length within tolerance, correct port and polarity,
   insertion success without stray strands, correct seating/torque, correct
   breaker choice, continuity/polarity test pass, safe sequencing (de-energised
-  work, PCC open before islanding). Require independent human sign-off; keep the
+  work, PCC open before islanding), correct Ethernet/RS-485/CAN port selection
+  and telemetry verification. Require independent human sign-off; keep the
   game's `training aid, not electrical code` boundary and never energise a real
   utility interconnection.
 
@@ -148,6 +168,31 @@ the 20 A breaker for a 12.5 A continuous load on 12 AWG, separates roles and
 explains why 15 A is too small. With the workspace above, it could be the
 **planner/checklist layer** for a human or robot: "next, strip 13 mm, land PV+
 on the separate connector, close the lever, test continuity before closing the
-isolator." The physical skills and safety authority still have to be gained
-with the hardware, demonstrations, feedback loop and supervision described
-above.
+isolator; then connect Ethernet/RS-485/CAN to the right data jacks and verify
+the controller sees the meter, inverter, battery BMS and transfer switch." The
+physical skills and safety authority still have to be gained with the hardware,
+demonstrations, feedback loop and supervision described above.
+
+## v0.3.0 separate WHY/WHAT review notes
+
+Recorded from a manual review of the v0.3.0 browser E2E screenshots and copy;
+this was **not** a model-driven VLA run and is not a CI gate.
+
+- **Breaker WHAT gap fixed:** the 15 A / 20 A / 30 A choice is now a visible
+  `Breaker rating - choose one:` prompt with 88 px buttons from the first frame
+  of One AC Load; the instruction, glossary `Breaker` entry and wrong-choice
+  message explain the 125% margin and the 12 AWG limit.
+- **Naming gap fixed:** `Complete House Backup` / `House backup complete`
+  names the task instead of the ambiguous `Deep House`; the internal id stays
+  `deep_house` so links/tests remain stable.
+- **Data-layer WHY/WHAT:** `ETH`, `RS-485` and `CAN` tags, distinct cable
+  colours, port pills and the data monitor make the next data link visible;
+  intro/real-world copy and glossary entries explain that data carries
+  measurements, limits and commands, never load current. Remaining follow-up:
+  telemetry values are fixed representative copy rather than live consequences
+  of the route order, and the game does not teach addressing/termination or
+  commissioning checks (documented as a real-world gap above).
+- **Hardware recognition:** generated lever sprites show a housing, translucent
+  cover, copper contact cages and hinged amber levers with clamp feet; the open
+  and closed states are visibly different. A real-world gap remains: no
+  stripping, insertion, clamping force or tactile verification is represented.

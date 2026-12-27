@@ -23,10 +23,12 @@ browser, device and timings in the session log. Do not record personal details.
 ## Full run (4 to 10 minutes)
 
 - [ ] House Backup: series links, inverter, battery, breaker choice and AC splices are completed without confusion; results show `1.2 kW`.
-- [ ] Microgrid: 5-port connectors, PCC switch and replication across 27 panels are understood; results show `3.6 kW` and all nine houses glow yellow with `POWER ON`.
-- [ ] Deep Wiring menu opens; at least one deep mode (Deep House or Deep Microgrid) is completed.
-- [ ] Deep Heater: tapping the breaker keeps the 15 A / 20 A / 30 A buttons visible; choosing 15 A explains why it is undersized and hides the buttons until the breaker is tapped again.
-- [ ] Deep Microgrid: closing a house breaker changes that house from `NO POWER` to `CONNECTED`; after islanding all three show yellow windows and `POWER ON`; HUD/results show `3.6 kW`.
+- [ ] Microgrid: 5-port connectors, PCC switch, Ethernet/RS-485/CAN data links (controller, inverter, battery BMS, PCC meter, House 1 relay) and replication across 27 panels are understood; data monitor shows online telemetry, results show `3.6 kW` and a `Data:` line, and all nine houses glow yellow with `POWER ON`.
+- [ ] Deep Wiring menu opens; the fourth item is labelled `Complete House Backup`, not `Deep House`; at least one deep mode (Complete House Backup or Deep Microgrid) is completed.
+- [ ] Deep Heater / One AC Load: on starting, the `Breaker rating - choose one:` prompt and three 15 A / 20 A / 30 A buttons are visible and each button is at least 88 px tall; tapping the breaker keeps them visible; choosing 15 A explains why it is undersized and hides the buttons until the breaker is tapped again; 20 A advances.
+- [ ] Complete House Backup: no visible text says `Deep House`; intro, phase label, results and done text say `Complete House Backup` / `House backup complete`; the 15/20/30 A breaker prompt behaves as above.
+- [ ] Deep Microgrid: closing a house breaker changes that house from `NO POWER` to `CONNECTED`; the four data links are routed before islanding; after islanding all three show yellow windows and `POWER ON`; data monitor shows islanded telemetry (`Grid 0 W`, `82%`, `Islanded 60.0 Hz`); HUD/results show `3.6 kW` and a `Data:` line.
+- [ ] Data layer errors: trying to land an Ethernet/RS-485/CAN data cable on a lever connector or a node without that data jack is rejected with an explanation; data cables never add power or power conductors.
 - [ ] No power value anywhere is shown as raw `1500 W`, `3600 W` or `1000 W`.
 - [ ] Total time for main path is within 4 to 10 minutes for a first-time player.
 
@@ -39,8 +41,9 @@ browser, device and timings in the session log. Do not record personal details.
 
 ## Real-world recognition check
 
-- [ ] Show the board to a player and ask them to point to: PV cable coupler, lever connector, breaker, DC isolator, transfer switch, hybrid inverter terminals, junction box.
-- [ ] Ask what the printed text on a lever connector means (`2-PORT 30A 600V STRIP 13mm`).
+- [ ] Show the board to a player and ask them to point to: PV cable coupler, lever connector, breaker, DC isolator, transfer switch, hybrid inverter terminals, junction box, Ethernet/RJ45 jack, RS-485 port, CAN port, smart meter and data monitor.
+- [ ] Ask what the printed text on a lever connector means (`2-PORT 30A 600V STRIP 13mm`) and whether the lever connector now reads as a physical clamp lever rather than a software button.
+- [ ] Ask why the microgrid controller needs data links in addition to power wires, and why data cables never land on lever connectors or carry load current.
 - [ ] Ask why the 15 A and 30 A breakers are both rejected for the 1.5 kW heater.
 - [ ] After the browser E2E run, use the separate VLA evaluation prompts (`tools/vla/WHY_WHAT_PROMPT.md`, `tools/vla/REAL_WORLD_PROMPT.md`): "Could this VLA agent emulate this in the real world based on this playthrough? If not, what would be needed to gain the skill?" Compare notes with `docs/VLA_EMULATION_ASSESSMENT.md`; record WHY/WHAT gaps separately from CI E2E failures.
 

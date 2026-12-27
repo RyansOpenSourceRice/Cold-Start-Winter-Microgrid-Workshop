@@ -9,6 +9,16 @@ signal animation_finished()
 
 const Electrical := preload("res://core/electrical.gd")
 const ViewFrame := preload("res://core/view_frame.gd")
+const LEVER_2_OPEN := preload("res://assets/hardware/lever_2_open.svg")
+const LEVER_2_CLOSED := preload("res://assets/hardware/lever_2_closed.svg")
+const LEVER_5_OPEN := preload("res://assets/hardware/lever_5_open.svg")
+const LEVER_5_CLOSED := preload("res://assets/hardware/lever_5_closed.svg")
+
+const DATA_FALLBACK := {
+	"ethernet": {"tag": "ETH", "name": "Ethernet (RJ45)", "colour_hex": "#35b6c9", "term": "Ethernet (RJ45)"},
+	"rs485": {"tag": "RS-485", "name": "RS-485 (Modbus RTU)", "colour_hex": "#6b8cff", "term": "RS-485"},
+	"can": {"tag": "CAN", "name": "CAN bus", "colour_hex": "#b07cff", "term": "CAN bus"},
+}
 
 const COL_NIGHT := Color("#0b1220")
 const COL_BOARD := Color("#0d1829")
@@ -602,6 +612,13 @@ func _draw_wires() -> void:
 			continue
 		var from_rect := _node_rect(from_node)
 		var to_rect := _node_rect(to_node)
+		if str(cd.get("data_media", "")) != "":
+			var data_a := _edge_point(from_rect, to_rect.get_center())
+			var data_b := _edge_point(to_rect, from_rect.get_center())
+			var data_bounds := from_rect.merge(to_rect)
+			if _visible_board_rect.intersects(data_bounds.grow(80.0)):
+				_draw_data_cable(data_a, data_b, cd)
+			continue
 		var cable_bounds := from_rect.merge(to_rect)
 		for conductor in cd.get("conductors", []):
 			var fan_node: Dictionary = state.node(str((conductor as Dictionary).get("connector", "")))
@@ -632,6 +649,54 @@ func _draw_wires() -> void:
 			var col := Color(str(c.get("colour_hex", "#8899aa")))
 			var w := _wire_px(int(c.get("gauge_awg", 10)))
 			_draw_fan_line(start, end, col, w, str(c.get("role", "")))
+
+
+func _data_spec(cable: Dictionary) -> Dictionary:
+	var media := str(cable.get("data_media", ""))
+	var spec: Dictionary = DATA_FALLBACK.get(media, {})
+	return {
+		"tag": str(cable.get("data_tag", spec.get("tag", media))),
+		"name": str(cable.get("data_media_name", spec.get("name", media))),
+		"colour_hex": str(cable.get("colour_hex", spec.get("colour_hex", "#35b6c9"))),
+	}
+
+
+func _draw_data_cable(a: Vector2, b: Vector2, cable: Dictionary, alpha: float = 1.0, with_plugs: bool = true) -> void:
+	var spec := _data_spec(cable)
+	var col := Color(str(spec["colour_hex"]), alpha)
+	var d := b - a
+	if d.length() < 1.0:
+		return
+	var dir := d.normalized()
+	draw_line(a, b, Color(0.03, 0.05, 0.09, 0.9 * alpha), 9.0, true)
+	draw_line(a, b, Color(col, alpha), 4.6, true)
+	draw_line(a + dir * 3.0, b - dir * 3.0, Color(0.9, 0.97, 1.0, 0.36 * alpha), 1.2, true)
+	if with_plugs:
+		_draw_data_plug(a, dir, col)
+		_draw_data_plug(b, -dir, col)
+		var text := str(spec["tag"])
+		var font_size := 14
+		var tag_w := maxf(36.0, _text_width(text, font_size) + 16.0)
+		var mid := (a + b) * 0.5
+		var normal := Vector2(-dir.y, dir.x)
+		var center := mid + normal * 18.0
+		if center.y < 26.0 or center.y > _content_bounds.size.y - 26.0 or center.x < 44.0 or center.x > 676.0:
+			center = mid - normal * 18.0
+		var tag_rect := Rect2(center.x - tag_w * 0.5, center.y - 11.0, tag_w, 22.0)
+		_rrect(tag_rect, Color(0.04, 0.07, 0.11, 0.94 * alpha), 6, Color(col, alpha), 1)
+		_text_centered(tag_rect, text, font_size, Color(COL_SNOW, alpha))
+
+
+func _draw_data_plug(at: Vector2, dir: Vector2, col: Color) -> void:
+	var normal := Vector2(-dir.y, dir.x)
+	var c := at + dir * 8.0
+	var p1 := c + dir * 7.0 + normal * 7.0
+	var p2 := c + dir * 7.0 - normal * 7.0
+	var p3 := c - dir * 5.0 - normal * 7.0
+	var p4 := c - dir * 5.0 + normal * 7.0
+	draw_colored_polygon(PackedVector2Array([p1, p2, p3, p4]), Color(0.10, 0.15, 0.22))
+	draw_polyline(PackedVector2Array([p1, p2, p3, p4, p1]), Color(col, 0.95), 1.8, true)
+	draw_line(c - dir * 1.5, c + dir * 3.0, Color(0.9, 0.96, 1.0, 0.6), 1.3, true)
 
 
 func _draw_gauge_caption(a: Vector2, b: Vector2, conductors: Array) -> void:
@@ -738,7 +803,7 @@ func _draw_nodes() -> void:
 				alpha = 0.3 + 0.7 * clampf(_since_completed / 2.2, 0.0, 1.0)
 			else:
 				alpha = 0.26
-		if focus_mode and not (node_id in active_nodes):
+		if focus_mode and not (node_id in active_nodes) and not bool(node.get("decor", false)):
 			alpha *= 0.5
 		_draw_node(node_id, node, alpha)
 
@@ -751,6 +816,61 @@ func _draw_node(id: String, node: Dictionary, alpha: float) -> void:
 		_draw_connector(id, node, alpha)
 	else:
 		_draw_component(id, node, alpha)
+	if node.has("data_ports"):
+		_draw_data_ports(id, node, alpha)
+
+
+func _draw_data_ports(id: String, node: Dictionary, alpha: float) -> void:
+	if state == null:
+		return
+	var ports: Dictionary = node.get("data_ports", {})
+	if ports.is_empty():
+		return
+	var linked: Dictionary = {}
+	for raw in state.data_links():
+		var link: Dictionary = raw
+		if str(link.get("from", "")) == id or str(link.get("to", "")) == id:
+			linked[str(link.get("media", ""))] = true
+	var r := _node_rect(node)
+	var subtype := str(node.get("subtype", ""))
+	var body_h := r.size.y
+	if subtype in ["controller", "inverter", "battery"]:
+		body_h -= _label_height(str(node.get("label", "")))
+		body_h = maxf(body_h, 30.0)
+	var pills: Array = []
+	for media_id in ports:
+		var media := str(media_id)
+		var spec: Dictionary = DATA_FALLBACK.get(media, {})
+		var count := int(ports[media_id])
+		var label := str(spec.get("tag", media))
+		if count > 1:
+			label = "%s x%d" % [label, count]
+		pills.append({"media": media, "label": label, "colour": Color(str(spec.get("colour_hex", "#35b6c9"))), "w": _text_width(label, 12) + 16.0})
+	if pills.is_empty():
+		return
+	var total_w := 0.0
+	for p in pills:
+		total_w += float((p as Dictionary)["w"]) + 4.0
+	total_w -= 4.0
+	var x := r.end.x - total_w - 5.0
+	var y := r.position.y + 5.0
+	if subtype == "house":
+		y = r.end.y - 42.0
+	elif subtype in ["pcc", "transfer", "switch", "isolator"]:
+		y = r.end.y - 23.0
+	elif subtype in ["controller", "battery"]:
+		y = r.position.y + body_h - 23.0
+	for raw_p in pills:
+		var p: Dictionary = raw_p
+		var w := float(p["w"])
+		var is_linked := linked.has(str(p["media"]))
+		var col := p["colour"] as Color
+		var pill := Rect2(x, y, w, 18.0)
+		_rrect(pill, Color(0.04, 0.07, 0.11, 0.92 * alpha), 5, Color(col, (0.95 if is_linked else 0.55) * alpha), 1)
+		_text_centered(pill, str(p["label"]), 12, Color(COL_SNOW if is_linked else COL_MUTED, alpha))
+		if is_linked:
+			draw_circle(Vector2(pill.position.x + 4.0, pill.get_center().y), 1.8, Color("#78d69a", alpha))
+		x += w + 4.0
 
 
 func _label_height(text: String) -> float:
@@ -864,28 +984,24 @@ func _draw_connector(id: String, node: Dictionary, alpha: float) -> void:
 	_rrect(label_rect, Color(COL_BOARD, 0.88 * alpha), 7)
 	_text_in(Rect2(rect.position.x - 30.0, rect.position.y - 26.0, rect.size.x + 60.0, 24.0), label, 19, Color(COL_SNOW, alpha), HORIZONTAL_ALIGNMENT_CENTER, 1)
 
-	# Flat 2D drawing of a real inline lever connector: charcoal housing with a
-	# translucent cover, one hinged amber lever per port, and a wire-entry row of
-	# clamp ports with metal contact cages along the field side.
+	# Generated hardware sprites: charcoal housings, translucent inspection cover,
+	# copper contact cages and hinged amber levers (open/closed state per connector).
 	var compact := rect.size.y < 80.0
-	_rrect(rect, Color("#252e3c", alpha), 9, Color("#0c121c", alpha), 3)
-	_rrect(Rect2(rect.position.x + 5.0, rect.position.y + 4.0, rect.size.x - 10.0, rect.size.y * 0.50), Color("#33404f", alpha), 6)
-	_rrect(Rect2(rect.position.x + 8.0, rect.position.y + 3.0, rect.size.x - 16.0, 3.0), Color("#5d6e83", 0.9 * alpha), 2)
-	var lip_h := 22.0 if compact else 30.0
-	_rrect(Rect2(rect.position.x + 3.0, rect.end.y - lip_h - 2.0, rect.size.x - 6.0, lip_h + 1.0), Color("#1a2330", alpha), 5)
-
-	var visible_seats := _visible_seats(id)
 	var closed := _connector_closed(id)
+	var sprite: Texture2D = LEVER_2_CLOSED if closed else LEVER_2_OPEN
+	if ports >= 5:
+		sprite = LEVER_5_CLOSED if closed else LEVER_5_OPEN
+	if sprite != null:
+		draw_texture_rect(sprite, rect, false, Color(1, 1, 1, alpha))
+
+	# Dynamic wire-entry mouths and seated conductor colours stay aligned with the
+	# logical port coordinates even when the sprite is stretched to fit the rect.
+	var visible_seats := _visible_seats(id)
 	var port_y := rect.end.y - (12.0 if compact else 15.0)
-	var lever_base_y := rect.position.y + rect.size.y * 0.42 + 2.0
 	var mouth_w := clampf((rect.size.x - 16.0) / float(ports) * 0.62, 12.0, 30.0)
 	var mouth_h := 9.0 if compact else 12.0
-	var lever_len := 13.0 if compact else 17.0
-	var lever_w := 7.5 if ports <= 2 else 6.0
-
 	for i in ports:
 		var x := rect.position.x + rect.size.x * float(i + 1) / float(ports + 1)
-		# Wire port: rectangular entry slot with a metal contact cage.
 		var mouth := Rect2(x - mouth_w * 0.5, port_y - mouth_h * 0.5, mouth_w, mouth_h)
 		_rrect(mouth, Color("#0a1019", alpha), 4, Color("#4a5c74", alpha), 1)
 		if i < visible_seats.size():
@@ -897,25 +1013,9 @@ func _draw_connector(id: String, node: Dictionary, alpha: float) -> void:
 			_rrect(mouth.grow(-2.0), Color(seat_col, alpha), 2)
 			draw_line(Vector2(mouth.position.x + 2.0, mouth.get_center().y), Vector2(mouth.end.x - 2.0, mouth.get_center().y), Color(COL_ICE, 0.55 * alpha), 1.2)
 		else:
-			# Empty port shows the silver contact cage.
 			draw_line(Vector2(mouth.position.x + 3.0, mouth.get_center().y), Vector2(mouth.end.x - 3.0, mouth.get_center().y), Color("#8fa1b8", 0.85 * alpha), 2.0)
 
-		# Hinged lever: pivot pin at the bottom, tab flat when closed and lifted when open.
-		var hinge := Vector2(x, lever_base_y + 8.0)
-		draw_circle(hinge, 3.2, Color("#6d4a1f", alpha))
-		if closed:
-			_rrect(Rect2(x - lever_w, lever_base_y - 3.0, lever_w * 2.0, 12.0), Color(COL_LEVER, alpha), 4, Color("#8a5a1c", alpha), 1)
-			draw_line(Vector2(x - lever_w + 2.0, lever_base_y - 0.5), Vector2(x + lever_w - 2.0, lever_base_y - 0.5), Color("#f9d893", 0.8 * alpha), 1.6)
-		else:
-			# Lifted lever tab: a capsule rising from the pivot pin, tilted slightly outward.
-			var tip := Vector2(x + lever_len * 0.24, hinge.y - lever_len * 1.05)
-			draw_line(hinge, tip, Color("#6d4a1f", alpha), lever_w * 2.0 + 2.5, true)
-			draw_line(hinge, tip, Color(COL_LEVER, alpha), lever_w * 2.0 - 0.5, true)
-			draw_line(hinge + Vector2(1.2, -2.0), tip + Vector2(1.2, 1.0), Color("#f9d893", 0.6 * alpha), 1.8, true)
-			draw_circle(hinge, 3.4, Color("#33240f", alpha))
-			draw_circle(hinge, 1.8, Color("#b57c2b", alpha))
-
-	# Test slot at the top right and printed port count, rating and strip length.
+	# Test slot at the top right and a backed printed caption for readability on the sprite.
 	var test_x := rect.end.x - 19.0
 	var test_y := rect.position.y + 8.0
 	_rrect(Rect2(test_x, test_y, 10.0, 10.0), Color("#101823", alpha), 2, Color(COL_ICE, 0.8 * alpha), 2)
@@ -927,7 +1027,9 @@ func _draw_connector(id: String, node: Dictionary, alpha: float) -> void:
 	if rect.size.x >= 185.0:
 		caption = "%d-PORT %dA %dV STRIP %dmm" % [ports, rating_a, rating_v, strip_mm]
 	var caption_size := 11 if (compact or rect.size.x < 185.0) else 12
-	_text_at(Vector2(rect.position.x + 9.0, rect.position.y + 15.0), caption, caption_size, Color(COL_MUTED, alpha))
+	var cap_w := _text_width(caption, caption_size) + 10.0
+	_rrect(Rect2(rect.position.x + 5.0, rect.position.y + 4.0, cap_w, 16.0), Color(0.03, 0.05, 0.09, 0.78 * alpha), 4)
+	_text_at(Vector2(rect.position.x + 9.0, rect.position.y + 15.0), caption, caption_size, Color(COL_ICE, alpha))
 
 
 func _draw_screw(center: Vector2, alpha: float, radius: float = 5.0) -> void:
@@ -1013,10 +1115,33 @@ func _draw_house(id: String, node: Dictionary, r: Rect2, alpha: float) -> void:
 	_text_centered(label_rect, label, 14 if r.size.y < 96.0 else 15, Color(COL_SNOW, alpha))
 
 
+func _draw_data_monitor(node: Dictionary, r: Rect2, alpha: float) -> void:
+	var online: bool = state != null and state.data_links_complete()
+	var border := Color("#35b6c9", alpha) if online else Color(COL_HAIRLINE, alpha)
+	_rrect(r, Color("#0b1626", alpha), 14, border, 2)
+	_text_at(Vector2(r.position.x + 14.0, r.position.y + 24.0), "DATA MONITOR", 15, Color(COL_ICE, alpha))
+	var status := "DATA ONLINE" if online else "DATA OFFLINE"
+	var status_w := _text_width(status, 13) + 26.0
+	var status_rect := Rect2(r.end.x - status_w - 12.0, r.position.y + 8.0, status_w, 22.0)
+	_rrect(status_rect, Color(0.08, 0.15, 0.22, alpha), 6, border, 1)
+	draw_circle(Vector2(status_rect.position.x + 9.0, status_rect.get_center().y), 3.2, Color("#78d69a", alpha) if online else Color(COL_MUTED, alpha))
+	_text_at(Vector2(status_rect.position.x + 16.0, status_rect.position.y + 16.0), status, 13, Color(COL_SNOW if online else COL_MUTED, alpha))
+	if online:
+		var text: String = state.telemetry_text()
+		_text_in(Rect2(r.position.x + 14.0, r.position.y + 32.0, r.size.x - 28.0, 68.0), text, 18, Color(COL_SNOW, alpha), HORIZONTAL_ALIGNMENT_LEFT, 3)
+	else:
+		var n_links: int = state.data_links().size() if state != null else 0
+		var total: int = state.data_cable_count() if state != null else 0
+		_text_in(Rect2(r.position.x + 14.0, r.position.y + 38.0, r.size.x - 28.0, 58.0), "Route the Ethernet, RS-485 and CAN data cables to bring telemetry and capacity limits online.  %d / %d links" % [n_links, total], 17, Color(COL_MUTED, alpha), HORIZONTAL_ALIGNMENT_LEFT, 2)
+
+
 func _draw_component(id: String, node: Dictionary, alpha: float) -> void:
 	var r := _node_rect(node)
 	var subtype := str(node.get("subtype", ""))
 	var label := str(node.get("label", ""))
+	if subtype == "monitor":
+		_draw_data_monitor(node, r, alpha)
+		return
 	if subtype in ["breaker", "pcc", "isolator", "transfer", "switch"]:
 		label = label.replace("\n(open)", "").replace("\nclosed", "").strip_edges()
 	var label_h := _label_height(label)
@@ -1067,6 +1192,15 @@ func _draw_component(id: String, node: Dictionary, alpha: float) -> void:
 			draw_circle(bulb_c, rad, Color("#2b3d55", alpha))
 			draw_arc(bulb_c, rad, 0.0, TAU, 28, Color(COL_ICE, 0.65 * alpha), 2.5, true)
 			draw_arc(bulb_c, rad * 0.7, -2.6, -1.6, 8, Color(COL_ICE, 0.35 * alpha), 2.0, true)
+	elif subtype == "controller":
+		# Microgrid controller: dark display, status LEDs and a small keypad row.
+		var disp := Rect2(body.position.x + 12.0, body.position.y + 12.0, body.size.x - 24.0, body.size.y * 0.48)
+		_rrect(disp, Color("#0f1c2e", alpha), 6, Color("#3c4f68", alpha), 2)
+		var online_c: bool = state.data_links_complete() if state != null else false
+		_text_centered(Rect2(disp.position.x, disp.position.y + 5.0, disp.size.x, 22.0), "DATA ONLINE" if online_c else "CTRL", 14 if online_c else 18, Color(COL_LAMP if online_c else COL_ICE, alpha))
+		_text_centered(Rect2(disp.position.x, disp.position.y + 25.0, disp.size.x, 18.0), "Ethernet control" if not online_c else "Ethernet / CAN", 11, Color(COL_MUTED, alpha))
+		for i in 3:
+			draw_circle(Vector2(body.position.x + 18.0 + float(i) * 14.0, body.end.y - 13.0), 3.4, Color(COL_LAMP, alpha) if (online_c and i == 0) else Color("#6d8098", alpha))
 	elif subtype == "inverter":
 		# Heatsink fins along the top.
 		for i in 9:
@@ -1275,6 +1409,9 @@ func _draw_drag() -> void:
 	var step: Dictionary = state.current_step()
 	if str(step.get("action", "")) == "route":
 		var cable: Dictionary = state.find_cable(str(step.get("cable", "")))
+		if str(cable.get("data_media", "")) != "":
+			_draw_data_cable(start, drag_board, cable, 0.9, false)
+			return
 		conductors = cable.get("conductors", [])
 	if conductors.is_empty():
 		conductors = [{"colour_hex": "#9fc4e6", "gauge_awg": 10}]

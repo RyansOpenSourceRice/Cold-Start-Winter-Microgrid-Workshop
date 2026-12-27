@@ -3,6 +3,7 @@ extends RefCounted
 ## All numbers the game shows come from this file plus docs/RESEARCH.md.
 
 const DEFAULT_PATH := "res://core/data/electrical.json"
+const COMMS_PATH := "res://core/data/comms.json"
 
 var version: String = ""
 var load_error: String = ""
@@ -11,10 +12,12 @@ var wires: Dictionary = {}
 var connectors: Dictionary = {}
 var breakers: Dictionary = {}
 var loads: Dictionary = {}
+var media: Dictionary = {}
 
 
 func _init(path: String = DEFAULT_PATH) -> void:
 	_load_file(path)
+	_load_comms()
 
 
 func _load_file(path: String) -> void:
@@ -33,6 +36,17 @@ func _load_file(path: String) -> void:
 	connectors = _index(raw.get("connectors", []))
 	breakers = _index(raw.get("breakers", []))
 	loads = _index(raw.get("loads", []))
+
+
+func _load_comms() -> void:
+	if not FileAccess.file_exists(COMMS_PATH):
+		load_error = "missing data file: %s" % COMMS_PATH
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(COMMS_PATH))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		load_error = "invalid JSON in %s" % COMMS_PATH
+		return
+	media = _index((parsed as Dictionary).get("media", []))
 
 
 func _index(items: Variant) -> Dictionary:
@@ -67,3 +81,7 @@ func breaker(id: String) -> Dictionary:
 
 func load(id: String) -> Dictionary:
 	return loads.get(id, {})
+
+
+func media_spec(id: String) -> Dictionary:
+	return media.get(id, {})

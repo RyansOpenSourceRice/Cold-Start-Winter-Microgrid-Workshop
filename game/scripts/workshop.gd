@@ -25,7 +25,7 @@ const COL_ERR_SLATE := Color("#263243")
 const COL_ERR_AMBER := Color("#e0a03a")
 
 const CARD_POS := Vector2(16, 876)
-const CARD_SIZE := Vector2(688, 164)
+const CARD_SIZE := Vector2(688, 172)
 
 var level: Dictionary = {}
 var state: RefCounted = null
@@ -42,6 +42,7 @@ var _card_content: Control
 var _instruction_label: Label
 var _target_label: Label
 var _why_button: Button
+var _breaker_prompt_label: Label
 var _breaker_row: HBoxContainer
 var _continue_button: Button
 var _why_panel: PanelContainer
@@ -177,7 +178,7 @@ func _build_ui() -> void:
 	_card_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_child(_card_content)
 	_instruction_label = _make_label(_card_content, "Instruction", Vector2(14, 6), Vector2(568, 92), 20, COL_SNOW)
-	_target_label = _make_label(_card_content, "Next:", Vector2(14, 100), Vector2(452, 58), 18, COL_ICE)
+	_target_label = _make_label(_card_content, "Next:", Vector2(14, 98), Vector2(452, 64), 18, COL_ICE)
 	_why_button = _make_button(_card_content, "Why?", Vector2(596, 10), Vector2(80, 80), COL_RAISED, COL_SNOW, 20)
 	_why_button.name = "WhyButton"
 	_why_button.pressed.connect(_toggle_why)
@@ -185,10 +186,13 @@ func _build_ui() -> void:
 	_continue_button.name = "ContinueButton"
 	_continue_button.visible = false
 	_continue_button.pressed.connect(_on_continue_pressed)
+	_breaker_prompt_label = _make_label(_card_content, "Breaker rating", Vector2(14, 61), Vector2(452, 20), 16, COL_ICE)
+	_breaker_prompt_label.name = "BreakerPromptLabel"
+	_breaker_prompt_label.visible = false
 	_breaker_row = HBoxContainer.new()
 	_breaker_row.name = "BreakerRow"
-	_breaker_row.position = Vector2(14, 102)
-	_breaker_row.size = Vector2(452, 48)
+	_breaker_row.position = Vector2(14, 82)
+	_breaker_row.size = Vector2(452, 88)
 	_breaker_row.add_theme_constant_override("separation", 10)
 	_breaker_row.visible = false
 	_breaker_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -621,6 +625,8 @@ func _show_error(result: Dictionary) -> void:
 		_target_label.visible = false
 		if state != null and not _breaker_row.visible:
 			_show_breaker_options(state.current_step())
+		if _breaker_prompt_label != null:
+			_breaker_prompt_label.visible = true
 		return
 	_target_label.modulate = COL_SNOW
 	var msg := str(result.get("message", "That did not work."))
@@ -629,6 +635,8 @@ func _show_error(result: Dictionary) -> void:
 	if _breaker_row.visible and str(result.get("code", "")) != "choose_rating":
 		_breaker_row.visible = false
 		_breaker_step_shown = false
+		if _breaker_prompt_label != null:
+			_breaker_prompt_label.visible = false
 	_target_label.visible = true
 	Sfx.play("ui_error")
 	# Keep the Why? panel pointing at the term involved in the error.
@@ -656,6 +664,8 @@ func _apply_result(result: Dictionary) -> void:
 func _clear_breaker_row() -> void:
 	_breaker_step_shown = false
 	_breaker_row.visible = false
+	if _breaker_prompt_label != null:
+		_breaker_prompt_label.visible = false
 	_target_label.visible = true
 	for child in _breaker_row.get_children():
 		_breaker_row.remove_child(child)
@@ -674,15 +684,20 @@ func _show_breaker_options(step: Dictionary) -> void:
 		var b := Button.new()
 		b.name = "BreakerOption_%d" % int(rating)
 		b.text = "%d A" % int(rating)
-		b.custom_minimum_size = Vector2(140, 44)
+		b.custom_minimum_size = Vector2(140, 88)
+		b.size = Vector2(140, 88)
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 21)
+		b.add_theme_font_size_override("font_size", 24)
 		b.add_theme_color_override("font_color", COL_SNOW)
-		b.add_theme_stylebox_override("normal", _panel_style(COL_RAISED, COL_HAIRLINE, 2, 10, 6))
-		b.add_theme_stylebox_override("hover", _panel_style(COL_RAISED.lightened(0.14), COL_LAMP, 3, 10, 6))
-		b.add_theme_stylebox_override("pressed", _panel_style(COL_RAISED.darkened(0.1), COL_ICE, 3, 10, 6))
+		b.add_theme_color_override("font_hover_color", COL_SNOW)
+		b.add_theme_color_override("font_pressed_color", COL_SNOW)
+		b.add_theme_stylebox_override("normal", _panel_style(COL_RAISED, COL_HAIRLINE, 2, 12, 6))
+		b.add_theme_stylebox_override("hover", _panel_style(COL_RAISED.lightened(0.14), COL_LAMP, 3, 12, 6))
+		b.add_theme_stylebox_override("pressed", _panel_style(COL_RAISED.darkened(0.1), COL_ICE, 3, 12, 6))
 		b.pressed.connect(func() -> void: _on_breaker_choice(rating))
 		_breaker_row.add_child(b)
+	_breaker_prompt_label.text = "Breaker rating - choose one:"
+	_breaker_prompt_label.visible = true
 	_breaker_row.visible = true
 	_target_label.visible = false
 
@@ -901,6 +916,7 @@ func debug_snapshot() -> Dictionary:
 		"step_action": str(step.get("action", "")),
 		"step_source": str(step.get("source", "")),
 		"step_target": str(step.get("target", "")),
+		"step_cable": str(step.get("cable", "")),
 		"step_connector": str(step.get("connector", "")),
 		"step_connectors": step.get("connectors", []),
 		"step_switch": str(step.get("switch", "")),
@@ -909,7 +925,12 @@ func debug_snapshot() -> Dictionary:
 		"animating": _animating,
 		"instruction": _instruction_label.text if _instruction_label != null else "",
 		"target_text": _target_label.text if _target_label != null else "",
+		"breaker_prompt": _breaker_prompt_label.text if (_breaker_prompt_label != null and _breaker_prompt_label.visible) else "",
 		"done_text": str(level.get("done_text", "")),
+		"data_links": state.data_links() if state != null else [],
+		"data_cable_count": int(state.data_cable_count()) if state != null else 0,
+		"data_layer_complete": state != null and state.data_links_complete(),
+		"telemetry_text": state.telemetry_text() if state != null else "",
 		"power_text": _power_label.text if _power_label != null else "",
 		"melt_text": _melt_label.text if _melt_label != null else "",
 		"completed": state != null and bool(state.completed),
