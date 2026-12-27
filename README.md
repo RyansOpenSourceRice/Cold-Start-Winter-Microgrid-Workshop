@@ -36,7 +36,7 @@ electrician for real work.
 
 ## AI and asset disclosure
 
-- Built for Devs That Jam DTJ36 #33 with AI assistance (code, copy, generated vector art, tests). AI use and any pre-made assets are disclosed on the [itch.io page](https://ryansopensourcerice.itch.io/cold-start-winter-microgrid-workshop) and jam submission form.
+- Built for Devs That Jam DTJ36 #33 with AI assistance (code, copy, generated vector art, tests); no pre-made assets are used. AI use is disclosed on the [itch.io page](https://ryansopensourcerice.itch.io/cold-start-winter-microgrid-workshop) and jam submission form.
 - Third-party components and font licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and inside the game's About and Legal screen.
 
 ## Development

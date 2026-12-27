@@ -519,7 +519,7 @@ func _show_about() -> void:
 	Sfx.play("ui_open")
 	_open_modal("About & Legal")
 	_add_modal_text("Cold Start: Winter Microgrid Workshop is a short, browser-first training game about wiring a solar microgrid with lever connectors, then melting snow with the power you deliver.")
-	_add_modal_text("Version %s. Licensed Apache-2.0. AI-assisted creation; pre-made assets and AI use are disclosed on the itch.io page." % GameInfo.VERSION)
+	_add_modal_text("Version %s. Licensed Apache-2.0. AI-assisted creation: all gameplay assets are original to this project; no pre-made assets are used. AI use is disclosed on the itch.io page." % GameInfo.VERSION)
 	_add_modal_text("Training aid only. It is not a substitute for local electrical code or a licensed electrician.")
 	_add_modal_text("Open-source components: Godot Engine 4.8 (MIT). See THIRD_PARTY_NOTICES.md for the full list and license texts.")
 	_add_close_button()

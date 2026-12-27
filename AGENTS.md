@@ -4,7 +4,7 @@ Guidance for AI agents working in this repository. This is a validated subset of
 
 ## Project facts
 
-- Jam: Devs That Jam DTJ36 #33, theme Modern Simulation + Winter. Deadline 2026-12-27 23:00 UTC. Browser build first; AI use and pre-made assets must be disclosed on itch.io and the jam form.
+- Jam: Devs That Jam DTJ36 #33, theme Modern Simulation + Winter. Deadline 2026-12-27 23:00 UTC. Browser build first; AI use must be disclosed on itch.io and the jam form (this project uses no pre-made assets; say so if disclosure wording asks).
 - Stack: **Godot 4.8, GDScript**. `game/` is the Godot project. `game/core/` is the engine-free rules code (plain scripts: electrical rules, tutorial steps, snow math). `game/tests/` holds the headless unit-test runner, test suites and E2E checks. `docs/` holds research, playtest and session history.
 - **Language decision (forced):** Godot 4.8 refuses Web export for C#/.NET projects. Because browser playability is non-negotiable, the game and core are GDScript. Do not reintroduce C# unless Godot supports C# Web export and the maintainer approves the change. Use the standard (non-mono) Godot 4.8 build for unit tests and Web export; the mono build cannot export Web.
 - Display title: **Cold Start: Winter Microgrid Workshop**. Repo and folder names are unchanged.

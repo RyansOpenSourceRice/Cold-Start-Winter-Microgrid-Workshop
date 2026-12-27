@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "sources": ["docs/RESEARCH.md"],
   "notes": "Training values, internally consistent for the game. Confirm against docs/RESEARCH.md before claiming code compliance.",
   "system": {

@@ -4,6 +4,19 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-27
+
+### Fixed
+
+- **About & Legal disclosure:** removed the implication that pre-made assets were used. The legal copy now states that all gameplay assets are original to this project, no pre-made assets are used, AI-assisted creation is disclosed on itch.io, and the displayed version matches `GameInfo.VERSION`.
+- **Version consistency:** bumped `GameInfo.VERSION`, `project.godot`, `electrical.json`, `comms.json`, `CITATION.cff`, `SPECIFICATION.md` and the About & Legal screen to `0.3.1`; added unit guards for project/data/CITATION version agreement and About copy accuracy, plus a browser E2E check of the actual About & Legal modal at the title screen.
+
+### Changed
+
+- Version bumped to `0.3.1` for the About & Legal copy/version hotfix; browser E2E now records 98 screens including the About & Legal modal, unit tests total 82, and store screenshots/store assets are refreshed.
+
+## [0.3.0] - 2026-12-27
+
 ### Added
 
 - **Data/control layer in `microgrid` and `deep_microgrid`:** separate Ethernet (RJ45), RS-485 (Modbus RTU) and CAN data links on new controller, hybrid inverter, battery BMS and data monitor nodes, with data ports on the PCC, House 1 relay and transfer switch. `game/core/data/comms.json`, `game/core/data_layer.gd`, `DataLayer` validation (one cable per jack, matching media, data never on power terminals or lever connectors), telemetry readout (`PV 3.6 kW`, load, battery SoC, `50 A` limit, frequency) and results-modal `Data:` line. Four data routes per level; power and snow math unchanged.
@@ -58,5 +71,7 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 - Switched the Godot project from C# to GDScript after the configuration spike: Godot 4.8 stable mono refuses Web export (`Exporting to Web is currently not supported in Godot 4 when using C#/.NET`), and the mono template archive ships no web templates. Browser playability is a hard requirement, so the game uses GDScript and the standard Godot 4.8 build for tests and Web export. Rationale recorded in `DESIGN.md`.
 - Repository renamed to `RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop`; docs, badge and citation URLs updated.
 
+[0.3.1]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/8e7e113...v0.3.1
+[0.3.0]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.2.0...8e7e113
 [0.2.0]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.1.1...v0.2.0
-[Unreleased]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.2.0...main
+[Unreleased]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.3.1...main

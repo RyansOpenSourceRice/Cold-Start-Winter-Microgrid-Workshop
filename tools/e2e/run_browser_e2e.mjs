@@ -511,6 +511,15 @@ try {
   const title = await waitSnap((s) => s.screen === "title" && s.buttons.some((b) => b.name === "StartButton"), "title screen", 60000);
   assertOnlyButtons(title, ["StartButton", "DeepButton", "SettingsButton", "AboutButton"], "title screen");
   await capture("title");
+  await clickButton("AboutButton");
+  const about = await waitSnap((s) => s.screen === "modal" && s.modal_heading === "About & Legal", "About & Legal modal");
+  const aboutText = about.modal_lines.join(" ");
+  check(about.modal_lines.some((line) => line.includes("Version 0.3.1")), `About & Legal version line should show Version 0.3.1: ${JSON.stringify(about.modal_lines)}`);
+  check(/no pre-made assets are used/i.test(aboutText), "About & Legal should state that no pre-made assets are used");
+  check(!/pre-made assets and AI use/i.test(aboutText), "About & Legal still implies pre-made assets were used");
+  await capture("about-legal");
+  await clickButton("CloseButton");
+  await waitSnap((s) => s.screen === "title", "title after About & Legal");
   await clickButton("StartButton");
   await waitSnap((s) => s.screen === "intro" && s.level_id === "first_light", "First Light intro");
 
