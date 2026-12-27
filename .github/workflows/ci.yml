@@ -113,14 +113,14 @@ jobs:
           name: cold-start-web-smoke
           path: artifacts/web-smoke.png
           if-no-files-found: ignore
-      - name: Scripted VLA interaction run (headless Chromium)
-        run: node tools/vla/run_vla.mjs build/web artifacts/vla
-      - name: Upload VLA interaction screenshots
+      - name: Browser interaction E2E (headless Chromium)
+        run: node tools/e2e/run_browser_e2e.mjs build/web artifacts/browser-e2e
+      - name: Upload browser interaction E2E screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cold-start-vla
-          path: artifacts/vla
+          name: cold-start-browser-e2e
+          path: artifacts/browser-e2e
           if-no-files-found: ignore
 
   sast:

@@ -6,8 +6,14 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 
 ### Added
 
-- Butler publishing job `publish-itch` in CI: after pre-commit, unit/E2E, Web export (browser smoke + full VLA) and SAST pass on `main`, a `v*` tag or manual dispatch, it downloads the `cold-start-web` artifact and pushes it to itch.io channel `html5` with `--userversion` from `game_info.gd` and `--if-changed`, using repository secret `BUTLER_API_KEY` and variable `ITCH_TARGET`. HTML5 channel tagging, page type, store assets, disclosure and jam submission remain manual itch.io steps.
-- Fixed the stale screenshot count in `DESIGN.md` (86 distinct VLA screens).
+- Butler publishing job `publish-itch` in CI: after pre-commit, unit/E2E, Web export (browser smoke + browser interaction E2E) and SAST pass on `main`, a `v*` tag or manual dispatch, it downloads the `cold-start-web` artifact and pushes it to itch.io channel `html5` with `--userversion` from `game_info.gd` and `--if-changed`, using repository secret `BUTLER_API_KEY` and variable `ITCH_TARGET`. HTML5 channel tagging, page type, store assets, disclosure and jam submission remain manual itch.io steps.
+- Fixed the stale screenshot count in `DESIGN.md` (86 distinct browser E2E screens).
+
+### Changed
+
+- Separated VLA evaluation from CI/CD E2E: the scripted Playwright runner is now `tools/e2e/run_browser_e2e.mjs` (functional runtime browser E2E), using `?e2e=1`, `window.__coldStartE2E`, `artifacts/browser-e2e/` and `browser-e2e-summary.json`; CI steps and artifact are renamed `cold-start-browser-e2e`. VLA evaluation is now documented as a separate manual/model-driven action for WHY/WHAT comprehension and instruction gaps, not a CI gate; added `tools/e2e/README.md`, `tools/vla/WHY_WHAT_PROMPT.md` and rewrote `tools/vla/README.md`.
+- Migrated pre-commit secret scanning from Gitleaks v8.21.2 to Betterleaks (`betterleaks/betterleaks` v2.0.3, hook `betterleaks`).
+- Kept the root `README.md` player-facing; moved developer setup, test commands, CI/browser E2E, VLA boundary and publishing instructions into `docs/DEVELOPMENT.md`.
 
 ## [0.2.0] - 2026-12-27
 

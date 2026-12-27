@@ -1,12 +1,19 @@
-# VLA playthrough: real-world emulation assessment
+# VLA evaluation: real-world emulation assessment
 
-Date: 2026-12-27. Evidence: full export playthrough by `tools/vla/run_vla.mjs`
-against the `v0.2.0` Web build, 7/7 levels completed (3 main + 4 deep), 86 action
-screenshots in `artifacts/vla/`, `vla-summary.json` with `ok: true`, 720 x 1280
-canvas, no page or console errors. The question asked is recorded in
-`tools/vla/REAL_WORLD_PROMPT.md`.
+Date: 2026-12-27. This is a separate VLA evaluation action, not a CI/CD E2E
+runtime test. Evidence came from the deterministic browser interaction E2E
+runner `tools/e2e/run_browser_e2e.mjs` (then under `tools/vla/` and labeled
+scripted VLA) against the `v0.2.0` Web build: 7/7 levels completed (3 main + 4
+deep), 86 action screenshots in `artifacts/browser-e2e/`, `browser-e2e-summary.json`
+with `ok: true`, 720 x 1280 canvas, no page or console errors. The question
+asked is recorded in `tools/vla/REAL_WORLD_PROMPT.md`.
 
-## What the VLA just did
+CI/CD E2E already covers functional runtime correctness. This evaluation asks
+the WHY/WHAT question from `tools/vla/WHY_WHAT_PROMPT.md`: it finds comprehension,
+instruction, terminology and real-world transfer gaps, not runtime failures,
+and it is not a merge gate.
+
+## What the scripted browser E2E did
 
 - **Title -> First Light**: dragged the bundled two-conductor PV cable from the
   panel to the wall junction, then tapped the PV+ and PV- 2-port lever
@@ -44,7 +51,7 @@ screen-level recognition, not real-world wiring skill.
 
 What it actually was: a scripted browser agent. The game exposed a read-only
 state feed (active target rectangles, button rectangles, house states, power
-text) only at `?vla=1`; Playwright clicked and dragged at those reported screen
+text) only at `?e2e=1`; Playwright clicked and dragged at those reported screen
 coordinates and saved screenshots for review. The screenshots were not the
 action policy, and no manipulation model was trained or evaluated. A VLA that
 only reviews these screenshots can describe what to do and spot the equipment,
@@ -134,7 +141,7 @@ and low-voltage, not an autonomous electrician. A skill ladder:
   game's `training aid, not electrical code` boundary and never energise a real
   utility interconnection.
 
-### What the current VLA could do tomorrow with supervision
+### What the planner on this evidence could do tomorrow with supervision
 
 It already recognises the task graph, reads ratings (15 A vs 20 A), chooses
 the 20 A breaker for a 12.5 A continuous load on 12 AWG, separates roles and

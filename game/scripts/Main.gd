@@ -19,41 +19,41 @@ var _workshop: Control
 var _modal: PanelContainer
 var _modal_body: VBoxContainer
 var _main_index: int = 0
-var _vla_enabled: bool = false
-var _last_vla_json: String = ""
+var _e2e_enabled: bool = false
+var _last_e2e_json: String = ""
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_title_screen()
 	_build_modal()
-	_detect_vla()
+	_detect_e2e()
 	if "--e2e" in OS.get_cmdline_user_args():
 		_run_e2e_smoke.call_deferred()
 
 
-func _detect_vla() -> void:
+func _detect_e2e() -> void:
 	if not OS.has_feature("web"):
 		return
 	if not Engine.has_singleton("JavaScriptBridge"):
 		return
 	var bridge: Object = Engine.get_singleton("JavaScriptBridge")
 	var query: Variant = bridge.call("eval", "window.location.search", true)
-	_vla_enabled = str(query).find("vla=1") >= 0
+	_e2e_enabled = str(query).find("e2e=1") >= 0
 
 
 func _process(_delta: float) -> void:
-	if _vla_enabled:
-		_publish_vla()
+	if _e2e_enabled:
+		_publish_e2e()
 
 
-func _publish_vla() -> void:
-	var encoded := JSON.stringify(_vla_snapshot())
-	if encoded == _last_vla_json:
+func _publish_e2e() -> void:
+	var encoded := JSON.stringify(_e2e_snapshot())
+	if encoded == _last_e2e_json:
 		return
-	_last_vla_json = encoded
+	_last_e2e_json = encoded
 	var bridge: Object = Engine.get_singleton("JavaScriptBridge")
-	var script := "window.__coldStartVla = JSON.parse(%s);" % JSON.stringify(encoded)
+	var script := "window.__coldStartE2E = JSON.parse(%s);" % JSON.stringify(encoded)
 	bridge.call("eval", script, true)
 
 
@@ -75,7 +75,7 @@ func _collect_buttons(root: Node, out: Array) -> void:
 		_collect_buttons(child, out)
 
 
-func _vla_snapshot() -> Dictionary:
+func _e2e_snapshot() -> Dictionary:
 	var snap := {
 		"screen": "title",
 		"title_visible": _title_root.visible,

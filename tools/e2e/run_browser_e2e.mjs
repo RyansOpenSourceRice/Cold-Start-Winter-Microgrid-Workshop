@@ -1,9 +1,10 @@
-// Scripted VLA (vision-language-action) playthrough of the whole exported web build.
-// Plays every main lesson and every deep level with real mouse clicks/drags on the
-// canvas, captures a screenshot after each action, and asserts the gameplay, unit
-// formatting, house power state, and relevance-gating behaviour through a read-only
-// state feed exposed only when the page URL contains vla=1.
-// Usage: node tools/vla/run_vla.mjs <web-dir> <output-dir>
+// Scripted browser interaction E2E check of the whole exported web build.
+// Functional runtime verification: plays every main lesson and every deep level with
+// real mouse clicks/drags on the canvas, captures a screenshot after each action, and
+// asserts the gameplay, unit formatting, house power state, and relevance-gating
+// behaviour through a read-only state feed exposed only when the URL contains e2e=1.
+// VLA evaluation is a separate action; see tools/vla/README.md.
+// Usage: node tools/e2e/run_browser_e2e.mjs <web-dir> <output-dir>
 import { chromium } from "../ci/node_modules/playwright/index.mjs";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
@@ -11,7 +12,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 
 const root = resolve(process.argv[2] ?? "build/web");
-const outDir = resolve(process.argv[3] ?? "artifacts/vla");
+const outDir = resolve(process.argv[3] ?? "artifacts/browser-e2e");
 await mkdir(outDir, { recursive: true });
 
 const mime = {
@@ -83,7 +84,7 @@ async function capture(name, levelId = "") {
 }
 
 async function snapshot() {
-  return page.evaluate(() => window.__coldStartVla || null);
+  return page.evaluate(() => window.__coldStartE2E || null);
 }
 
 async function waitSnap(predicate, label, timeoutMs = 45000) {
@@ -442,7 +443,7 @@ async function playLevel(levelId, { dragFirst = false, wrongBreaker = false, ini
 }
 
 try {
-  await page.goto(`http://127.0.0.1:${port}/index.html?vla=1`, { waitUntil: "load" });
+  await page.goto(`http://127.0.0.1:${port}/index.html?e2e=1`, { waitUntil: "load" });
   await page.waitForFunction(
     () => {
       const canvas = document.querySelector("canvas");
@@ -554,7 +555,7 @@ const summary = {
   badLogs,
   badErrors,
 };
-await writeFile(join(outDir, "vla-summary.json"), JSON.stringify(summary, null, 2) + "\n");
+await writeFile(join(outDir, "browser-e2e-summary.json"), JSON.stringify(summary, null, 2) + "\n");
 console.log(JSON.stringify({ ...summary, steps: summary.steps.length }, null, 2));
 if (!ok) {
   process.exit(1);
