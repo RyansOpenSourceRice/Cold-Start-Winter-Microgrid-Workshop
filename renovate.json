@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":dependencyDashboard"],
   "pinDigests": true,
+  "minimumReleaseAge": "7 days",
   "schedule": ["before 6am on monday"],
   "prConcurrentLimit": 3,
   "vulnerabilityAlerts": {
@@ -23,7 +24,8 @@
       "description": "Group Playwright browser-test dependencies",
       "matchManagers": ["npm"],
       "matchPackageNames": ["playwright"],
-      "groupName": "playwright"
+      "groupName": "playwright",
+      "minimumReleaseAge": "7 days"
     },
     {
       "description": "Automerge patch updates once CI is green",
