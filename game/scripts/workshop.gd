@@ -860,7 +860,7 @@ func snapshot_buttons() -> Array:
 	return out
 
 
-## Read-only snapshot for the browser VLA feed and tests.
+## Read-only snapshot for the browser E2E feed and tests.
 func debug_snapshot() -> Dictionary:
 	var step: Dictionary = state.current_step() if state != null else {}
 	var last_error: Dictionary = state.last_error if state != null else {}

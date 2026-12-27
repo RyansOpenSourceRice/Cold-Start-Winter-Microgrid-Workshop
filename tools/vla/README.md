@@ -1,62 +1,53 @@
-# Scripted VLA interaction run
+# VLA evaluation: a separate action from CI/CD E2E
 
-`run_vla.mjs` plays the exported browser build from the title screen through
-all seven levels with real mouse clicks and one cable drag on the canvas. It
-waits for the game to respond, captures a screenshot after every action to
-`artifacts/vla/`, and writes `vla-summary.json`.
+VLA evaluation is a separate, purposeful action, not a CI/CD E2E runtime test.
+The two answer different questions:
 
-It is the browser-level interaction rung of the testing ladder (unit tests ->
-headless E2E -> scripted VLA interaction -> human playtest). The screenshots are
-reviewed visually; the script fails on console/page errors, wrong canvas size,
-missing levels, wrong power text, raw `W` values of 1000 or more, wrong house
-states, hidden/unrelated active controls, or fewer than 25 distinct screens.
+- **CI/CD E2E (functional runtime gap):** "Does the game work?" Deterministic
+  tests (`unit`, headless E2E, browser smoke, `tools/e2e/run_browser_e2e.mjs`)
+  assert that clicks, drags, levels, units, states and results behave correctly.
+- **VLA evaluation (WHY/WHAT gap):** "Does a perceiving-acting agent understand
+  *why* a step exists and *what* it is being asked to do?" It looks for
+  comprehension gaps: why a connector, breaker, isolator, polarization rule or
+  islanding commitment matters; what the next physical or electrical move is;
+  which terms, instructions, feedback, affordances or safety framing are
+  missing or misleading.
 
-## Run
+A VLA evaluation is not a required CI gate and is not run by the `web-export` or
+`publish-itch` jobs. Run it as a separate manual or model-driven action after a
+browser interaction E2E pass, or against a live build. No API keys or external
+model calls are part of CI. If the maintainer supplies an approved provider,
+model and key for model-driven evaluation, keep that credential out of the
+repository and out of CI logs.
+
+## Inputs
+
+Start from a passing browser interaction E2E run:
 
 ```sh
 ~/.local/bin/godot-std --headless --path game --export-release "Web" "$PWD/build/web/index.html"
-node tools/vla/run_vla.mjs build/web artifacts/vla
+node tools/e2e/run_browser_e2e.mjs build/web artifacts/browser-e2e
 ```
 
-(CI installs the standard Godot 4.8 build as `godot` and runs the same script in
-the `web-export` job after the browser smoke check.)
+Use the action screenshots in `artifacts/browser-e2e/` and
+`artifacts/browser-e2e/browser-e2e-summary.json`. The scripted runner is
+functional test code, not a VLA policy; do not describe its coordinate playback
+as model-driven vision-language-action skill.
 
-## What it plays
+## Prompts and recorded outcome
 
-1. **Title -> First Light**: intro, camera check (background pan, mouse-wheel
-   zoom and Recenter restore the auto-frame), drag the PV cable panel to wall,
-   seat PV+ and PV-, thaw, Continue, result.
-2. **House Backup**: three series links, inverter, battery, AC heater, splices,
-   thaw and result.
-3. **Microgrid**: house feeder, three 5-port connectors, tie feeder, tie group,
-   PCC, replication; all nine houses must report `powered` and show lit
-   windows; HUD/results must show `Power 3.6 kW`.
-4. **Deep Wiring menu**: Deep Solar Panel, Deep Heater Load (with a wrong 15 A
-   breaker choice rejected before 20 A is chosen), Deep House, and Deep
-   Microgrid (houses go `off -> connected -> powered`; PCC opened, transfer
-   switch closed). Every level thaws snow and shows its result.
+- `WHY_WHAT_PROMPT.md`: the separate VLA review for WHY and WHAT gaps
+  (comprehension, terminology, instruction, motivation, feedback, missing
+  affordance). Record findings as categorized WHY/WHAT gaps.
+- `REAL_WORLD_PROMPT.md`: the real-world emulation question for the same
+  evidence. The recorded v0.2.0 answer is in
+  `docs/VLA_EMULATION_ASSESSMENT.md`.
 
-## Read-only VLA feed
+## Evaluation rule
 
-The page URL must contain `vla=1` (the runner opens `index.html?vla=1`). On Web
-only, `Main.gd` publishes `window.__coldStartVla` when the snapshot changes:
-screen, level id, step index/action/instruction, HUD power and melt text,
-visible button rectangles, active board-target rectangles in 720 x 1280 screen
-coordinates (already transformed by the board camera), house states/rects, last
-error, `camera_settled` and camera offset/zoom/Recenter state. It only reports state; it never injects input and
-has no effect on normal play. Playwright clicks and drags at the reported
-coordinates.
-
-## Outputs
-
-- `artifacts/vla/01-title.png` ... action screenshots (including
-  `*-houses-off.png`, `*-connected.png`, `*-complete-lit.png` and
-  `*-breaker-options.png` / `*-breaker-rejected.png` evidence)
-- `artifacts/vla/vla-summary.json`: completion list, units seen, house
-  evidence, checks, failures, screenshot list, log/page errors.
-
-## Real-world reflection
-
-After a passing run, the exact question to ask the VLA agent is in
-`REAL_WORLD_PROMPT.md`; the recorded answer for the v0.2.0 playthrough is in
-`docs/VLA_EMULATION_ASSESSMENT.md`.
+Report only what the evaluation actually showed. Separate:
+1. functional runtime findings (fix in CI E2E tests), from
+2. WHY/WHAT comprehension or teaching gaps (fix in copy, instructions,
+   feedback, tooltips, level design and human playtest), from
+3. physical-world skill gaps (hardware, embodiment, demonstrations,
+   verification and supervision; see `docs/VLA_EMULATION_ASSESSMENT.md`).

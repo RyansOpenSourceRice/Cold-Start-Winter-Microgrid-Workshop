@@ -5,8 +5,8 @@
 - Three-phase main path: First Light (solar to wall), House Backup (solar plus battery plus load), Microgrid (teach one unit, replicate across 3 houses per grid and 3 microgrids, 27 panels).
 - Snow-melt payoff: delivered power melts snow across the microgrid.
 - Deep Wiring modes: deep solar panel, deep heater load, deep house and deep microgrid.
-- Testing ladder: headless GDScript unit tests (units, house states, view-frame math), CI headless E2E and web export artifact, full-game scripted browser VLA interaction run in CI (`tools/vla/`, all 7 levels, SI units, house states, active-target gating), human playtest checklist (`docs/PLAYTEST.md`).
-- Playtest-feedback polish (v0.2.0): lit off/connected/powered houses, SI prefix display, only-active controls, board camera with pan/zoom/culling, lazy level construction, and a recorded real-world VLA emulation assessment (`docs/VLA_EMULATION_ASSESSMENT.md`).
+- Testing ladder: headless GDScript unit tests (units, house states, view-frame math), CI headless E2E and web export artifact, full-game browser interaction E2E in CI (`tools/e2e/`, all 7 levels, SI units, house states, active-target gating), separate VLA evaluation action for WHY/WHAT gaps (`tools/vla/`, not a CI gate), human playtest checklist (`docs/PLAYTEST.md`).
+- Playtest-feedback polish (v0.2.0): lit off/connected/powered houses, SI prefix display, only-active controls, board camera with pan/zoom/culling, lazy level construction, and a recorded separate VLA real-world emulation assessment (`docs/VLA_EMULATION_ASSESSMENT.md`).
 - Web build pushed to itch.io (Butler CI job `publish-itch`, channel `html5`, build #2911271) and submitted to the jam with AI and pre-made-asset disclosure. HTML5 channel tagging, HTML project type, page images/disclosure, publishing the draft page and jam submission remain manual itch.io steps.
 
 ## After the jam

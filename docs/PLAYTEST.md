@@ -42,7 +42,7 @@ browser, device and timings in the session log. Do not record personal details.
 - [ ] Show the board to a player and ask them to point to: PV cable coupler, lever connector, breaker, DC isolator, transfer switch, hybrid inverter terminals, junction box.
 - [ ] Ask what the printed text on a lever connector means (`2-PORT 30A 600V STRIP 13mm`).
 - [ ] Ask why the 15 A and 30 A breakers are both rejected for the 1.5 kW heater.
-- [ ] Ask: "Could this VLA agent emulate this in the real world based on this playthrough? If not, what would be needed to gain the skill?" Compare notes with `docs/VLA_EMULATION_ASSESSMENT.md`.
+- [ ] After the browser E2E run, use the separate VLA evaluation prompts (`tools/vla/WHY_WHAT_PROMPT.md`, `tools/vla/REAL_WORLD_PROMPT.md`): "Could this VLA agent emulate this in the real world based on this playthrough? If not, what would be needed to gain the skill?" Compare notes with `docs/VLA_EMULATION_ASSESSMENT.md`; record WHY/WHAT gaps separately from CI E2E failures.
 
 ## Input and accessibility
 

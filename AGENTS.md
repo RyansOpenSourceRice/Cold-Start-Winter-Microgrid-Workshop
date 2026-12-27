@@ -26,7 +26,8 @@ Run the unit tests, the headless E2E, the Web export and pre-commit before claim
 ## Agent behaviour
 
 - **Godot MCP first.** Use the Godot MCP server for project settings, scene edits, script creation and runtime checks where it provides the operation. Do not hand-edit `.tscn` or resource IDs the MCP can generate correctly.
-- **E2E is a standing rule.** Every feature ships with an automated end-to-end check under `game/tests/` or `tests/` wherever practical; unit-only coverage needs a stated reason in `DESIGN.md`. Keep the testing ladder intact: unit, CI E2E, VLA interaction, human playtest.
+- **E2E is a standing rule.** Every feature ships with an automated end-to-end check under `game/tests/` or `tests/` wherever practical; unit-only coverage needs a stated reason in `DESIGN.md`. Keep the testing ladder intact: unit, CI E2E (headless + browser interaction), VLA evaluation (a separate action for WHY/WHAT gaps, not a CI gate), human playtest.
+- **VLA evaluation is separate from CI/CD E2E.** CI E2E checks functional runtime behavior ("does it work"). VLA evaluation is a separate manual or model-driven action that checks WHY/WHAT comprehension, instruction and conceptual gaps ("why does this step exist and what does it ask"). Do not gate CI or publishing on VLA evaluation, and do not label the scripted Playwright browser E2E runner (`tools/e2e/run_browser_e2e.mjs`) as a VLA.
 - **TDD for the core.** Electrical rules and tutorial steps are written as failing tests in `game/tests/` first, then implemented in `game/core/`.
 - **Deterministic simulation.** No engine physics, no time-of-day or random inputs in game state; fixed-step math only. Cosmetic animation may use randomness.
 - **Sub-agents.** Use sub-agents for independent research and for parallel work in separate directories (`game/core/`, `game/scripts/`, `docs/`); do not let two writers touch the same file.

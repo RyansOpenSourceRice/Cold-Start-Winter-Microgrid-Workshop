@@ -36,7 +36,7 @@ build/
 artifacts/
 *.zip
 *.tpz
-tools/vla/out/
+tools/e2e/out/
 
 # Local tool state
 .dotnet/

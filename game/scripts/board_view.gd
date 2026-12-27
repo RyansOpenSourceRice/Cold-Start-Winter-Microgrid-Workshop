@@ -175,7 +175,7 @@ func is_camera_settled() -> bool:
 	return _cam_offset.distance_to(_cam_target_offset) < 0.5 and absf(_cam_zoom - _cam_target_zoom) < 0.005
 
 
-## Board-local camera state for the VLA feed.
+## Board-local camera state for the browser E2E feed.
 func camera_info() -> Dictionary:
 	return {
 		"offset_x": _cam_offset.x,
@@ -214,7 +214,7 @@ func _screen_rect(board_rect: Rect2) -> Rect2:
 	return Rect2(board_rect.position * _cam_zoom + _cam_offset, board_rect.size * _cam_zoom)
 
 
-## Visible active targets in board-local view coordinates (for the VLA feed).
+## Visible active targets in board-local view coordinates (for the browser E2E feed).
 func snapshot_targets() -> Array:
 	var out: Array = []
 	if state == null:
@@ -228,7 +228,7 @@ func snapshot_targets() -> Array:
 	return out
 
 
-## House nodes with status and board-local view rects (for the VLA feed).
+## House nodes with status and board-local view rects (for the browser E2E feed).
 func snapshot_houses() -> Array:
 	var out: Array = []
 	if state == null:
