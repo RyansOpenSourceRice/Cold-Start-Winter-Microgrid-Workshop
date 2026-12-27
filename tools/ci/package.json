@@ -1,0 +1,9 @@
+{
+  "name": "cold-start-web-smoke",
+  "private": true,
+  "type": "module",
+  "description": "Headless browser smoke check for the exported Cold Start web build.",
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
