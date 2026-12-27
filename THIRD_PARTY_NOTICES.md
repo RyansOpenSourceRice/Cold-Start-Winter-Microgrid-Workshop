@@ -18,9 +18,23 @@ Development-only tools (pre-commit, Gitleaks, Codespell, OpenGrep, Renovate) run
 
 No third-party fonts are bundled yet. When fonts are added (Overpass for interface text, Atkinson Hyperlegible as an accessibility option), each will be listed here with its SIL Open Font License 1.1 text in `game/assets/fonts/`.
 
+## Audio
+
+| Use | Provider / model | Files | Notes |
+| --- | --- | --- | --- |
+| Three instrumental background tracks (`First Light Frost`, `Longest Night Workshop`, `Returning Sun`) | Runware, `minimax:music@2.6` | `game/assets/audio/music/*.ogg` | Original AI-generated instrumental audio; no lyrics, vocals, choir or religious music. Edited to seamless 78 s loops. |
+| Seven interface sound effects (`ui_open`, `ui_toggle`, `ui_start`, `ui_pick`, `ui_ok`, `ui_error`, `ui_complete`) | Replicate, `stability-ai/stable-audio-2.5` (version `a61ac8edbb27cd2eda1b2eff2bbc03dcff1131f5560836ff77a052df05b77491`) | `game/assets/audio/sfx/*.wav` | Original AI-generated sound effects, trimmed and normalized. |
+
+The audio is original AI-generated work for this project, not licensed
+third-party recordings; no pre-made or downloaded sample packs are used.
+Prompts, seeds, provider IDs, durations, byte sizes and SHA-256 hashes are in
+`tools/audio/audio_manifest.json`, and the reproducible generation/editing
+script is `tools/audio/generate_audio.py`. AI-generated audio is disclosed on
+the itch.io page and jam submission form and in the in-game About & Legal copy.
+
 ## Game assets
 
-All artwork, icons and audio are original to this project unless listed above. AI-assisted generation is disclosed on the itch.io page and jam submission form.
+All artwork, icons and audio are original to this project unless listed above. AI-assisted generation (code, copy, vector art, music and sound effects) is disclosed on the itch.io page and jam submission form; no pre-made assets are used.
 
 ## Trademarks
 

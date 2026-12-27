@@ -50,7 +50,9 @@ screen, level id, step index/action/cable/instruction, HUD power and melt text,
 visible button rectangles, breaker prompt/options, active board-target
 rectangles in 720 x 1280 screen coordinates (already transformed by the board
 camera), house states/rects, data link count/media list, `data_layer_complete`,
-`telemetry_text`, last error, `camera_settled` and camera
+`telemetry_text`, `audio` (`music_tracks`, `sfx_cues`, `music_track`,
+`music_playing`, `music_muted`, `sfx_muted`, `last_cue`, `cue_play_count`,
+`played_cues`), last error, `camera_settled` and camera
 offset/zoom/Recenter state. It only reports state; it never injects input and
 has no effect on normal play. Playwright clicks and drags at the reported
 coordinates.
@@ -61,8 +63,12 @@ coordinates.
   `*-houses-off.png`, `*-connected.png`, `*-complete-lit.png` and
   `*-breaker-options.png` / `*-breaker-rejected.png` evidence)
 - `artifacts/browser-e2e/browser-e2e-summary.json`: completion list, units seen,
-  house evidence, data evidence, checks, failures, screenshot list, log/page
-  errors. The v0.3.1 run records 98 action steps/screens (including the About & Legal modal check).
+  house evidence, data evidence, audio evidence, checks, failures, screenshot
+  list, log/page errors. The v0.4.0 run records 98 action steps/screens and
+  also opens the About & Legal and Settings modals (no extra screenshot) to
+  check Version 0.4.0, AI-audio/no-pre-made disclosure, 3 music tracks, 7 cues,
+  music playback, Sound off/on mute/pause/resume and cue suppression, then
+  asserts all seven cue names were exercised during the playthrough.
 
 ## Separate VLA evaluation
 

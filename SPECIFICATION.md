@@ -12,11 +12,11 @@ This document describes **what** the game does: its states, rules, inputs and ou
 | Targets | Mobile Web and Desktop Web (single-threaded Web build), native desktop for development |
 | Autoloads | `AppState` (`autoload/AppState.gd`), `Settings` (`autoload/GameSettings.gd`), `Glossary`, `Sfx` |
 | Input actions | `interact` (Space), `cancel` (Escape), `restart` (R), `skip` (Enter); pointer = mouse or touch |
-| Version | `game/core/game_info.gd` `VERSION`, shown on the title screen and in About & Legal (`v0.3.1`) |
+| Version | `game/core/game_info.gd` `VERSION`, shown on the title screen and in About & Legal (`v0.4.0`) |
 
 The game stores no personal data and makes no network calls at runtime. Settings are in memory for the session (persistent storage may be added without changing the contract below).
 
-## Title screen and shell (v0.3.x)
+## Title screen and shell (v0.4.x)
 
 - Shows the title "Cold Start: Winter Microgrid Workshop", tagline, version and the disclaimer "training aid, not electrical code".
 - **Start the Workshop** starts the three-phase main path at First Light. **Deep Wiring** opens the menu for the four deep modes. **Settings** and **About & Legal** open their panels.
@@ -24,10 +24,19 @@ The game stores no personal data and makes no network calls at runtime. Settings
 - On completion, a results modal shows the level summary, power, snow melted, time and the next action.
 - **Settings** contains four options, each with an inline explanation:
   - `Reduced motion` - stops the yellow highlight blinking and shortens wire animations.
-  - `Sound` - enables interface sounds, music and voice (default on).
+  - `Sound` - turns interface sound effects and background music on or off (default on); voice prompts are not included. Turning it off mutes the Music/SFX/Voice buses, pauses music and stops active SFX; turning it on resumes music and cue playback.
   - `High-contrast wire labels` - adds large `PV+`, `PV-`, `L`, `N`, `PE` tags beside wire ends.
   - `Larger text (115%)` - scales interface text.
-- **About & Legal** shows the project description, version (`GameInfo.VERSION`), Apache-2.0 license, AI disclosure stating all gameplay assets are original and no pre-made assets are used, "training aid" disclaimer and open-source component notice.
+- **About & Legal** shows the project description, version (`GameInfo.VERSION`), Apache-2.0 license, AI disclosure stating all gameplay assets are original, no pre-made assets are used, and AI-generated code, copy, vector art, music and sound effects are disclosed on itch.io, "training aid" disclaimer and open-source component notice.
+
+## Audio contract (v0.4.0)
+
+- `Sfx` (autoload) owns buses `Music` (-14 dB), `SFX` (-6 dB) and `Voice` (-6 dB, unused until voice prompts exist), with Master as send.
+- Three original instrumental tracks live in `game/assets/audio/music/*.ogg`: `first_light_frost`, `longest_night_workshop`, `returning_sun`. They are fixed-order playlist entries (`audio_catalog.gd`), each processed as a seamless 78 s loop, with a 1.2 s crossfade between tracks. Music starts from the title screen and continues across title/workshop/results. No lyrics, vocals or religious music.
+- Seven interface cues live in `game/assets/audio/sfx/*.wav` and map to existing `Sfx.play(...)` calls: `ui_open`, `ui_toggle`, `ui_start`, `ui_pick`, `ui_ok`, `ui_error`, `ui_complete`. `ui_error` is a soft muted double-thud, not a harsh buzzer. Cues may overlap on a three-player pool.
+- `Settings.sound_enabled` (default true) gates all audio: when false, bus mute + music pause + active SFX stop; `Sfx.last_cue` still records the requested cue but `cue_play_count`/`played_cues` do not increment.
+- `Sfx.debug_snapshot()` exposes read-only audio state (`music_tracks`, `sfx_cues`, `music_track`, `music_playing`, `music_muted`, `sfx_muted`, `last_cue`, `cue_play_count`, `played_cues`) for E2E. `voice(key)` remains a no-op stub.
+- All audio assets are AI-generated for this project (Runware MiniMax Music 2.6 / Replicate Stable Audio 2.5); provenance is in `tools/audio/audio_manifest.json` and `THIRD_PARTY_NOTICES.md`.
 
 ## Glossary contract
 
@@ -120,12 +129,12 @@ Each deep mode uses the same rules engine and ends in an explanatory summary.
 
 ## Testing contract
 
-1. **Unit (`godot --headless --path game --script res://tests/run_unit_tests.gd`):** every rule above, both valid and invalid wiring; connector port count; series math; snow-melt arithmetic; tutorial step validation; glossary completeness for names used in data tables.
-2. **CI/CD E2E (`godot --headless --path game -- --e2e`):** drives the title screen and each phase through synthetic input and asserts state. CI also exports the Web build with the standard Godot 4.8 build and uploads the artifact. After all four CI jobs pass on `main`, a `v*` tag or manual dispatch, the `publish-itch` job downloads `cold-start-web` and runs `butler push build/web "${ITCH_TARGET}:html5" --userversion <game_info.VERSION> --if-changed` with repository secret `BUTLER_API_KEY`; failure of any prerequisite blocks publication.
-3. **Browser interaction E2E (`tools/e2e/run_browser_e2e.mjs`):** functional runtime browser run against the exported Web build (headless Chromium, 720 x 1280 viewport, URL `?e2e=1`). It plays the whole game: First Light, House Backup, Microgrid, then all four Deep Wiring levels, including one real drag route, a background pan + mouse-wheel zoom + Recenter camera check, a wrong 15 A breaker rejection before 20 A, all snow thaws, results screens and only-active-control checks. It screenshots every action into `artifacts/browser-e2e/` with `browser-e2e-summary.json`, and fails on page/console errors, wrong canvas size, missing levels, wrong SI power text, wrong house statuses, unrelated active buttons, off-target clicks having an effect, or fewer than 25 distinct screens. The read-only state feed is documented in `tools/e2e/README.md`. CI runs it in the `web-export` job as part of CI/CD E2E.
+1. **Unit (`godot --headless --path game --script res://tests/run_unit_tests.gd`):** every rule above, both valid and invalid wiring; connector port count; series math; snow-melt arithmetic; tutorial step validation; glossary completeness for names used in data tables; audio catalog/file/cue/manifest guards (87 tests in v0.4.0).
+2. **CI/CD E2E (`godot --headless --path game -- --e2e`):** drives the title screen and each phase through synthetic input and asserts state, including 3 loaded music tracks and 7 SFX cues. CI also exports the Web build with the standard Godot 4.8 build and uploads the artifact. After all four CI jobs pass on `main`, a `v*` tag or manual dispatch, the `publish-itch` job downloads `cold-start-web` and runs `butler push build/web "${ITCH_TARGET}:html5" --userversion <game_info.VERSION> --if-changed` with repository secret `BUTLER_API_KEY`; failure of any prerequisite blocks publication.
+3. **Browser interaction E2E (`tools/e2e/run_browser_e2e.mjs`):** functional runtime browser run against the exported Web build (headless Chromium, 720 x 1280 viewport, URL `?e2e=1`). It plays the whole game: First Light, House Backup, Microgrid, then all four Deep Wiring levels, including one real drag route, a background pan + mouse-wheel zoom + Recenter camera check, a wrong 15 A breaker rejection before 20 A, all snow thaws, results screens and only-active-control checks. It also opens About & Legal and Settings, verifies `Version 0.4.0`, the no-pre-made-assets/AI-audio disclosure, 3 music tracks, 7 cues, music playing, Sound off muting/pausing and suppressing cues, Sound on resuming, and that all seven cues play during the full game. It screenshots every action into `artifacts/browser-e2e/` with `browser-e2e-summary.json`, and fails on page/console errors, wrong canvas size, missing levels, wrong SI power text, wrong house statuses, unrelated active buttons, off-target clicks having an effect, audio failures, or fewer than 25 distinct screens. The read-only state feed is documented in `tools/e2e/README.md`. CI runs it in the `web-export` job as part of CI/CD E2E.
 4. **VLA evaluation (separate action, not CI):** a manual or model-driven evaluation that reviews the build, action screenshots and `browser-e2e-summary.json` for WHY gaps (why a step exists electrically/safety-wise, terminology, motivation) and WHAT gaps (what to do next, missing instruction/affordance/feedback). Prompts are `tools/vla/WHY_WHAT_PROMPT.md` and `tools/vla/REAL_WORLD_PROMPT.md`; the recorded real-world assessment is `docs/VLA_EMULATION_ASSESSMENT.md`. It is not a CI job, not a merge gate and adds no CI credentials; findings are teaching/UX follow-ups, separate from functional runtime failures.
-5. **Human interaction (`docs/PLAYTEST.md`):** checklist for the 45 second hook, 2 minute comprehension, 4 to 10 minute completion, camera/relevance gating, house states, SI units, phone and desktop pointer input, tooltip coverage and trademark-free text.
+5. **Human interaction (`docs/PLAYTEST.md`):** checklist for the 45 second hook, 2 minute comprehension, 4 to 10 minute completion, camera/relevance gating, house states, SI units, phone and desktop pointer input, tooltip coverage, trademark-free text and audio listening (calm loop, distinct cues, Sound toggle).
 
 ## Version compatibility
 
-- Version 0.3.x covers the title shell, workshop, seven levels, SI units, active-target relevance gating, board camera, lit house states, breaker rating prompt, Complete House Backup wording, Ethernet/RS-485/CAN data layer, generated lever sprites and full-game browser interaction E2E in the same project layout. Version 0.3.1 is the About & Legal version/disclosure hotfix. Data tables are versioned by the `version` field in `game/core/data/*.json` (electrical and comms both `0.3.1`).
+- Version 0.3.x covers the title shell, workshop, seven levels, SI units, active-target relevance gating, board camera, lit house states, breaker rating prompt, Complete House Backup wording, Ethernet/RS-485/CAN data layer, generated lever sprites and full-game browser interaction E2E in the same project layout. Version 0.3.1 was the About & Legal version/disclosure hotfix. Version 0.4.0 adds the three-track instrumental winter-solstice playlist, seven interface SFX, Sound toggle mute/pause/resume and audio E2E/unit guards. Data tables are versioned by the `version` field in `game/core/data/*.json` (electrical and comms both `0.4.0`).

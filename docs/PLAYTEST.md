@@ -55,8 +55,16 @@ browser, device and timings in the session log. Do not record personal details.
 - [ ] Every error message is amber/slate with `!` and text, never red.
 - [ ] Glossary drawer opens from the workshop and lists entries; `Why?` explains the current term and is hidden when no term applies.
 
+## Audio
+
+- [ ] Background music starts on the title screen, stays calm and unobtrusive through the workshop, loops/transitions without clicks or gaps, and plays all three tracks in order over time.
+- [ ] Music is instrumental with no vocals, lyrics, speech or religious motifs.
+- [ ] Sound effects are distinct and soft: modal/panel open, toggle click, start chime, cable pickup, latch/confirm, muted error double-thud (not a harsh alarm), completion chime.
+- [ ] Settings -> Sound off immediately mutes music and effects, pauses music and suppresses cues; turning it on resumes music and cues. Default is on.
+- [ ] No clipping, loud pop, long silence or audio console error on desktop or mobile Web; volume is comfortable beside voice/reading.
+
 ## Copy and legal
 
 - [ ] No product or brand names appear anywhere (WAGO, MC4, SolarEdge, Enphase and similar).
 - [ ] "Training aid, not electrical code" is visible on the title screen and in About & Legal.
-- [ ] AI disclosure and third-party notices are present in About & Legal and on the itch.io page.
+- [ ] AI disclosure and third-party notices are present in About & Legal and on the itch.io page, including AI-generated music and sound effects and the fact that no pre-made assets are used.

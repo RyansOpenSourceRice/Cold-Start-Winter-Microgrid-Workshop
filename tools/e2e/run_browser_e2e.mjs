@@ -60,6 +60,7 @@ const steps = [];
 let index = 0;
 const failures = [];
 const checks = [];
+let audioFinal = null;
 
 function check(ok, message) {
   checks.push({ ok, message });
@@ -510,16 +511,46 @@ try {
   );
   const title = await waitSnap((s) => s.screen === "title" && s.buttons.some((b) => b.name === "StartButton"), "title screen", 60000);
   assertOnlyButtons(title, ["StartButton", "DeepButton", "SettingsButton", "AboutButton"], "title screen");
+  check(title.audio?.music_tracks === 3, `title audio should load 3 music tracks: ${JSON.stringify(title.audio)}`);
+  check(title.audio?.sfx_cues === 7, `title audio should load 7 SFX cues: ${JSON.stringify(title.audio)}`);
+  check(title.audio?.music_playing === true, `title music should be playing: ${JSON.stringify(title.audio)}`);
+  check(title.audio?.music_muted === false, `title music should not be muted: ${JSON.stringify(title.audio)}`);
   await capture("title");
   await clickButton("AboutButton");
   const about = await waitSnap((s) => s.screen === "modal" && s.modal_heading === "About & Legal", "About & Legal modal");
   const aboutText = about.modal_lines.join(" ");
-  check(about.modal_lines.some((line) => line.includes("Version 0.3.1")), `About & Legal version line should show Version 0.3.1: ${JSON.stringify(about.modal_lines)}`);
+  check(about.modal_lines.some((line) => line.includes("Version 0.4.0")), `About & Legal version line should show Version 0.4.0: ${JSON.stringify(about.modal_lines)}`);
   check(/no pre-made assets are used/i.test(aboutText), "About & Legal should state that no pre-made assets are used");
+  check(/music and sound effects/i.test(aboutText), "About & Legal should disclose AI-generated music and sound effects");
   check(!/pre-made assets and AI use/i.test(aboutText), "About & Legal still implies pre-made assets were used");
   await capture("about-legal");
   await clickButton("CloseButton");
   await waitSnap((s) => s.screen === "title", "title after About & Legal");
+
+  // Sound toggle: off mutes/pauses music and suppresses cues, on resumes.
+  await clickButton("SettingsButton");
+  const settingsOn = await waitSnap((s) => s.screen === "modal" && s.modal_heading === "Settings" && s.audio?.sound_enabled === true, "Settings modal");
+  check(settingsOn.audio.music_playing === true, `Settings music should play when sound is on: ${JSON.stringify(settingsOn.audio)}`);
+  await clickButton("sound");
+  const soundOff = await waitSnap((s) => s.screen === "modal" && s.modal_heading === "Settings" && s.audio?.sound_enabled === false, "Sound off");
+  check(soundOff.audio.music_muted === true && soundOff.audio.sfx_muted === true, `Sound off should mute music and SFX buses: ${JSON.stringify(soundOff.audio)}`);
+  check(soundOff.audio.music_playing === false, `Sound off should pause music: ${JSON.stringify(soundOff.audio)}`);
+  const countWhileOff = soundOff.audio.cue_play_count;
+  await clickButton("reduced_motion");
+  await page.waitForTimeout(250);
+  const mutedToggle = await snapshot();
+  check(mutedToggle?.audio?.sound_enabled === false, "Reduced motion toggle should keep sound off");
+  check(mutedToggle?.audio?.cue_play_count === countWhileOff, `Muted toggle should not play a cue: ${JSON.stringify(mutedToggle?.audio)}`);
+  await clickButton("reduced_motion");
+  await page.waitForTimeout(180);
+  await clickButton("sound");
+  const soundOn = await waitSnap((s) => s.screen === "modal" && s.modal_heading === "Settings" && s.audio?.sound_enabled === true && s.audio?.music_muted === false, "Sound on");
+  check(soundOn.audio.music_playing === true, `Sound on should resume music: ${JSON.stringify(soundOn.audio)}`);
+  check(soundOn.audio.cue_play_count > countWhileOff, `Sound on should resume cue playback: ${JSON.stringify(soundOn.audio)}`);
+  const soundToggleOff = mutedToggle?.buttons?.find((b) => b.name === "reduced_motion");
+  check(!!soundToggleOff, "Settings toggle row should remain visible for E2E");
+  await clickButton("CloseButton");
+  await waitSnap((s) => s.screen === "title" && s.buttons.some((b) => b.name === "StartButton"), "title after Settings audio check");
   await clickButton("StartButton");
   await waitSnap((s) => s.screen === "intro" && s.level_id === "first_light", "First Light intro");
 
@@ -571,7 +602,12 @@ try {
     }
   }
   await clickButton("TitleButton");
-  await waitSnap((s) => s.screen === "title", "title after deep levels");
+  const finalTitle = await waitSnap((s) => s.screen === "title", "title after deep levels");
+  audioFinal = finalTitle.audio || null;
+  const expectedCues = ["ui_open", "ui_toggle", "ui_start", "ui_pick", "ui_ok", "ui_error", "ui_complete"];
+  for (const cue of expectedCues) {
+    check(audioFinal?.played_cues?.includes(cue), `full playthrough should exercise cue ${cue}: ${JSON.stringify(audioFinal)}`);
+  }
 } catch (error) {
   failures.push(String(error));
   console.error(error);
@@ -618,6 +654,7 @@ const summary = {
   unitsSeen,
   houseEvidence,
   dataEvidence,
+  audioEvidence: audioFinal,
   checks,
   failures,
   steps: steps.map((s) => ({ step: s.step, name: s.name, level: s.level, screenshot: s.screenshot })),

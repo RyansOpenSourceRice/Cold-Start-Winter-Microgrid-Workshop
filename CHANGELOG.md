@@ -4,6 +4,21 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+### Added
+
+- **Original background music:** three instrumental, secular winter-solstice tracks generated with Runware `minimax:music@2.6` and edited to seamless 78 s OGG Vorbis loops (`First Light Frost`, `Longest Night Workshop`, `Returning Sun`). No lyrics/vocals or religious motifs; fixed-order crossfading playlist on the Music bus.
+- **Original interface sound effects:** seven short WAV cues generated with Replicate `stability-ai/stable-audio-2.5` (`ui_open`, `ui_toggle`, `ui_start`, `ui_pick`, `ui_ok`, `ui_error`, `ui_complete`), trimmed/faded and normalized; soft non-alarming error double-thud.
+- **Audio runtime:** `game/core/audio_catalog.gd` catalog; `Sfx` autoload creates Music/SFX/Voice buses, loads three tracks, two crossfading music players and a three-player SFX pool, respects the Sound toggle (mute buses, pause/resume music, stop active SFX), and exposes `debug_snapshot()` for E2E. Voice prompts remain deferred.
+- **Audio tooling and disclosure:** `tools/audio/generate_audio.py`, `prompts.json`, `audio_manifest.json` (prompts, seeds, provider IDs, durations, checksums; no keys), `tools/audio/README.md`; THIRD_PARTY_NOTICES, About & Legal, README and docs updated for AI-generated music/SFX. Keys are read from env vars only.
+
+### Changed
+
+- Sound setting copy now says it turns interface sound effects and background music on/off; voice prompts are not included.
+- Version bumped to `0.4.0` across project metadata/data/CITATION/SPECIFICATION/About & Legal; unit tests now 87 (`test_audio_assets.gd`) and browser E2E checks audio loading, Sound toggle behavior and all seven cue names (98 screens). Store assets remain refreshed from v0.3.1 screenshots.
+- itch.io uploads cleanup guidance: keep only the Butler-managed `html5` zip and remove stale manual uploads such as `cold-start-web-v0.1.0.zip`.
+
 ## [0.3.1] - 2026-12-27
 
 ### Fixed
@@ -71,7 +86,8 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 - Switched the Godot project from C# to GDScript after the configuration spike: Godot 4.8 stable mono refuses Web export (`Exporting to Web is currently not supported in Godot 4 when using C#/.NET`), and the mono template archive ships no web templates. Browser playability is a hard requirement, so the game uses GDScript and the standard Godot 4.8 build for tests and Web export. Rationale recorded in `DESIGN.md`.
 - Repository renamed to `RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop`; docs, badge and citation URLs updated.
 
+[0.4.0]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/c9a3f32...v0.4.0
 [0.3.1]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/8e7e113...v0.3.1
 [0.3.0]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.2.0...8e7e113
 [0.2.0]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.1.1...v0.2.0
-[Unreleased]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.3.1...main
+[Unreleased]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.4.0...main
