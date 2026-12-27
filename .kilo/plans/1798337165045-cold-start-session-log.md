@@ -96,3 +96,10 @@ Keep this file short and append-only-ish. Copy to `docs/SESSION_LOG.md` in the r
 - Added browser VLA scripted run `tools/vla/run_vla.mjs` (screenshots every action, 9 distinct screens, no page errors) and wired it into `web-export` CI with artifact upload. Added `docs/PLAYTEST.md`.
 - Removed the Godot MCP injected `mcp_interaction_server.gd` from the Web build path (the MCP injects it only while its project run is active); re-exported clean and re-ran smoke + VLA with no errors.
 - Next: `gh auth login` completion, push branch, open PR, watch CI, create labels/milestones/issues, tag `v0.1.0` web zip, create itch.io draft page and submit before 2026-12-27 23:00 UTC.
+
+### 2026-12-27 ~04:05 UTC - GitHub upload, CI green, release
+
+- Maintainer completed `gh auth login`; `gh auth setup-git` configured. Pushed branch `initial-configuration`, opened PR #1, fixed OpenGrep SAST finding in `renovate.json` (`minimumReleaseAge: "7 days"` on package rules with `matchPackageNames`), all four CI jobs passed (pre-commit, unit/E2E, sast, web export incl. browser smoke + scripted VLA), squash-merged to `main` (merge commit `d538f54`).
+- Post-merge CI run on `main` passed. Created milestone `DTJ36 #33 jam` (due 2026-12-27 23:00 UTC) and issues #2 (itch.io upload + jam submission), #3 (voice/SFX), #4 (human playtest), #5 (practical polish).
+- Published release `v0.1.0-web` at https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/releases/tag/v0.1.0-web with `cold-start-web-v0.1.0.zip` (9.9 MB, from `build/web`) and 7 gameplay screenshots (`screenshot-01-title` ... `screenshot-07-results`). Note: GitHub immutable releases reject reusing a tag name, so the release tag is `v0.1.0-web`.
+- itch.io upload and jam form remain manual (no itch.io API key): use the release zip and screenshots, disclose AI use and pre-made assets, submit before 23:00 UTC.
