@@ -115,3 +115,11 @@ Keep this file short and append-only-ish. Copy to `docs/SESSION_LOG.md` in the r
 - Version bumped to `0.2.0` (game_info, project.godot, electrical.json, CITATION.cff); CHANGELOG, DESIGN, SPECIFICATION, ROADMAP, PLAYTEST, README, tools/vla/README and store source table updated. Store source screenshots refreshed from the new VLA run; store/promo assets re-rendered.
 - Local validation on final tree: 71 unit tests pass, E2E `E2E_SMOKE_OK`, clean standard-Godot Web export (no MCP script), browser smoke passes, full-game VLA passes (7/7 levels, 73 checks, 86 distinct screens, no errors), pre-commit passes, OpenGrep no findings. Store sources refreshed from final VLA steps 02/09/85 and all 7 store/promo images re-rendered.
 - Release `v0.2.0`: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/releases/tag/v0.2.0
+
+### 2026-12-27 ~08:15 UTC - Butler publishing to itch.io
+
+- Maintainer supplied the itch.io project URL `https://ryansopensourcerice.itch.io/cold-start-winter-microgrid-workshop` and a `wharf` API key; key stored only as GitHub Actions secret `BUTLER_API_KEY` (never written to repo/docs/logs); repository variable `ITCH_TARGET=ryansopensourcerice/cold-start-winter-microgrid-workshop`.
+- Added `publish-itch` job to `.github/workflows/ci.yml`: runs after all four CI jobs on `main`, `v*` tags or manual dispatch, downloads `cold-start-web` into `build/web`, installs Butler from broth, and pushes to channel `html5` with `--userversion` from `game_info.gd` and `--if-changed`, using `BUTLER_API_KEY`. `actions/download-artifact` pinned to `v7.0.0` SHA; `on.push.tags` now includes `v*`.
+- Local validation before merge: 71 unit tests pass, E2E `E2E_SMOKE_OK`, clean standard-Godot Web export (9 files, `index.html` root), pre-commit passes; Butler `push-preview` confirms target access and 9 new entries on channel `html5`.
+- Docs updated: AGENTS upload rule, DESIGN static hosting/Butler rationale, SPECIFICATION CI contract, ROADMAP, README publishing section, CHANGELOG Unreleased.
+- After the first push: mark the itch.io project type HTML and tag channel `html5` HTML5 / Playable in browser; upload screenshots/store/promo images, add AI disclosure, publish page, and submit the DTJ36 #33 jam form manually. Page URL currently returns 404 publicly (draft/unpublished).

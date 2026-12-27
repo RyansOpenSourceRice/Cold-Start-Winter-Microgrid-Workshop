@@ -2,6 +2,13 @@
 
 All notable changes to this project are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Butler publishing job `publish-itch` in CI: after pre-commit, unit/E2E, Web export (browser smoke + full VLA) and SAST pass on `main`, a `v*` tag or manual dispatch, it downloads the `cold-start-web` artifact and pushes it to itch.io channel `html5` with `--userversion` from `game_info.gd` and `--if-changed`, using repository secret `BUTLER_API_KEY` and variable `ITCH_TARGET`. HTML5 channel tagging, page type, store assets, disclosure and jam submission remain manual itch.io steps.
+- Fixed the stale screenshot count in `DESIGN.md` (86 distinct VLA screens).
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

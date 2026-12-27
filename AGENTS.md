@@ -33,7 +33,7 @@ Run the unit tests, the headless E2E, the Web export and pre-commit before claim
 - **No secrets.** Never write tokens, PATs, API keys or `.env` content into repository files, docs, plans or logs. The global Kilo config contains live keys; never copy it.
 - **Docs stay current.** Update `CHANGELOG.md`, `DESIGN.md`, `SPECIFICATION.md`, `ROADMAP.md` and `docs/SESSION_LOG.md` as part of the change; never retroactively.
 - **Jam cut order.** Cut from the bottom: voice and SFX, extra practical tips, extra scenarios, polish extras, deep microgrid, deep house. Never cut: playable Web build, 3-phase main path, snow melt, tooltips and instructions, submission.
-- **Uploads.** Manual to itch.io from CI artifacts until the maintainer supplies an itch.io key. Never claim a deployment or submission happened unless it did.
+- **Uploads.** CI publishes the Web build to itch.io with Butler (`publish-itch` job, channel `html5`, version from `game_info.gd`) after the four CI jobs pass on `main`, `v*` tags or manual dispatch, using repository secret `BUTLER_API_KEY` and variable `ITCH_TARGET`. After the first push the HTML5 / Playable in browser tag and HTML project type are set in itch.io; store page images, disclosure and the jam submission remain manual. Never claim a deployment or submission happened unless it did.
 
 ## Content and UX rules
 
