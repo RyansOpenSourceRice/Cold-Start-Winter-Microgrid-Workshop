@@ -16,7 +16,7 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 ### Changed
 
 - Sound setting copy now says it turns interface sound effects and background music on/off; voice prompts are not included.
-- Version bumped to `0.4.0` across project metadata/data/CITATION/SPECIFICATION/About & Legal; unit tests now 87 (`test_audio_assets.gd`) and browser E2E checks audio loading, Sound toggle behavior and all seven cue names (98 screens). Store assets remain refreshed from v0.3.1 screenshots.
+- Version bumped to `0.4.0` across project metadata/data/CITATION/SPECIFICATION/About & Legal; unit tests now 87 (`test_audio_assets.gd`) and browser E2E checks audio loading, Sound toggle behavior and all seven cue names (98 screens). Store screenshot sources and itch/promo assets are refreshed from the v0.4.0 browser E2E run.
 - itch.io uploads cleanup guidance: keep only the Butler-managed `html5` zip and remove stale manual uploads such as `cold-start-web-v0.1.0.zip`.
 
 ## [0.3.1] - 2026-12-27
