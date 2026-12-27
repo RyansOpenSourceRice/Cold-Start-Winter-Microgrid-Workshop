@@ -10,6 +10,7 @@ signal level_finished(level_id: String, summary: Dictionary)
 const Levels := preload("res://core/levels.gd")
 const WorkshopState := preload("res://core/workshop_state.gd")
 const BoardView := preload("res://scripts/board_view.gd")
+const Units := preload("res://core/units.gd")
 
 const COL_NIGHT := Color("#0b1220")
 const COL_PANEL := Color("#142033")
@@ -30,6 +31,8 @@ var level: Dictionary = {}
 var state: RefCounted = null
 
 var _board: Control
+var _card: PanelContainer
+var _bottom_bar: Panel
 var _phase_label: Label
 var _timer_label: Label
 var _power_label: Label
@@ -59,6 +62,7 @@ var _armed: String = ""
 var _why_term: String = ""
 var _finished: bool = false
 var _breaker_step_shown: bool = false
+var _modal_open: bool = false
 
 
 func _ready() -> void:
@@ -161,25 +165,28 @@ func _build_ui() -> void:
 	add_child(_board)
 
 	# Instruction card
-	var card := PanelContainer.new()
-	card.name = "InstructionCard"
-	card.position = CARD_POS
-	card.size = CARD_SIZE
-	card.add_theme_stylebox_override("panel", _panel_style(COL_PANEL, COL_HAIRLINE, 3, 20, 0))
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(card)
+	_card = PanelContainer.new()
+	_card.name = "InstructionCard"
+	_card.position = CARD_POS
+	_card.size = CARD_SIZE
+	_card.add_theme_stylebox_override("panel", _panel_style(COL_PANEL, COL_HAIRLINE, 3, 20, 0))
+	_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_card)
 	_card_content = Control.new()
 	_card_content.custom_minimum_size = CARD_SIZE
 	_card_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(_card_content)
+	_card.add_child(_card_content)
 	_instruction_label = _make_label(_card_content, "Instruction", Vector2(14, 6), Vector2(568, 92), 20, COL_SNOW)
 	_target_label = _make_label(_card_content, "Next:", Vector2(14, 100), Vector2(452, 58), 18, COL_ICE)
 	_why_button = _make_button(_card_content, "Why?", Vector2(596, 10), Vector2(80, 80), COL_RAISED, COL_SNOW, 20)
+	_why_button.name = "WhyButton"
 	_why_button.pressed.connect(_toggle_why)
 	_continue_button = _make_button(_card_content, "Continue", Vector2(484, 98), Vector2(190, 50), COL_LAMP, COL_LAMP_TEXT, 24)
+	_continue_button.name = "ContinueButton"
 	_continue_button.visible = false
 	_continue_button.pressed.connect(_on_continue_pressed)
 	_breaker_row = HBoxContainer.new()
+	_breaker_row.name = "BreakerRow"
 	_breaker_row.position = Vector2(14, 102)
 	_breaker_row.size = Vector2(452, 48)
 	_breaker_row.add_theme_constant_override("separation", 10)
@@ -188,16 +195,18 @@ func _build_ui() -> void:
 	_card_content.add_child(_breaker_row)
 
 	# Bottom bar
-	var bar := Panel.new()
-	bar.name = "BottomBar"
-	bar.position = Vector2(16, 1052)
-	bar.size = Vector2(688, 128)
-	bar.add_theme_stylebox_override("panel", _panel_style(COL_PANEL, COL_HAIRLINE, 3, 20))
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bar)
+	_bottom_bar = Panel.new()
+	_bottom_bar.name = "BottomBar"
+	_bottom_bar.position = Vector2(16, 1052)
+	_bottom_bar.size = Vector2(688, 128)
+	_bottom_bar.add_theme_stylebox_override("panel", _panel_style(COL_PANEL, COL_HAIRLINE, 3, 20))
+	_bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bottom_bar)
 	var labels := ["Glossary", "Settings", "Restart", "Title"]
+	var bar_names := ["BottomGlossaryButton", "BottomSettingsButton", "BottomRestartButton", "BottomTitleButton"]
 	for i in labels.size():
-		var b := _make_button(bar, labels[i], Vector2(14 + float(i) * 167.0, 22), Vector2(157, 84), COL_RAISED, COL_SNOW, 22)
+		var b := _make_button(_bottom_bar, labels[i], Vector2(14 + float(i) * 167.0, 22), Vector2(157, 84), COL_RAISED, COL_SNOW, 22)
+		b.name = bar_names[i]
 		match i:
 			0: b.pressed.connect(func() -> void: open_glossary.emit())
 			1: b.pressed.connect(func() -> void: open_settings.emit())
@@ -226,6 +235,7 @@ func _build_ui() -> void:
 	_why_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	why_box.add_child(_why_body)
 	var why_close := Button.new()
+	why_close.name = "WhyCloseButton"
 	why_close.text = "Close"
 	why_close.custom_minimum_size = Vector2(0, 52)
 	why_close.focus_mode = Control.FOCUS_NONE
@@ -272,6 +282,7 @@ func _build_intro_overlay() -> void:
 	_intro_real = _make_label(content, "", Vector2(38, 368), Vector2(548, 128), 18, COL_SNOW)
 	_intro_hint = _make_label(content, "Every move has a one-sentence instruction; the blinking yellow\noutline shows what to touch next. Why? explains the term in play.", Vector2(28, 518), Vector2(568, 64), 16, COL_MUTED)
 	_intro_button = _make_button(content, "Start wiring", Vector2(28, 590), Vector2(568, 62), COL_LAMP, COL_LAMP_TEXT, 25)
+	_intro_button.name = "StartWiringButton"
 	_intro_button.pressed.connect(_start_from_intro)
 
 
@@ -297,12 +308,15 @@ func _build_pause_overlay() -> void:
 	card.add_child(content)
 	_make_label(content, "Paused", Vector2(28, 22), Vector2(504, 46), 34, COL_SNOW, HORIZONTAL_ALIGNMENT_CENTER)
 	var resume := _make_button(content, "Resume", Vector2(28, 86), Vector2(504, 74), COL_LAMP, COL_LAMP_TEXT, 26)
+	resume.name = "ResumeButton"
 	resume.pressed.connect(func() -> void: _set_paused(false))
 	var restart := _make_button(content, "Restart this lesson", Vector2(28, 176), Vector2(504, 74), COL_RAISED, COL_SNOW, 24)
+	restart.name = "PauseRestartButton"
 	restart.pressed.connect(func() -> void:
 		_set_paused(false)
 		_restart())
 	var quit := _make_button(content, "Back to title", Vector2(28, 266), Vector2(504, 74), COL_RAISED, COL_SNOW, 24)
+	quit.name = "PauseQuitButton"
 	quit.pressed.connect(func() -> void:
 		_set_paused(false)
 		back_to_title.emit())
@@ -326,7 +340,7 @@ func start_level(p_level: Dictionary, autostart: bool = false) -> void:
 	_continue_button.visible = false
 	_board.set_state(state)
 	_board.set_reduced_motion(Settings.reduced_motion)
-	_board.input_enabled = true
+	_board.input_enabled = false
 	_board.set_highlighted([])
 	_phase_label.text = str(level.get("phase_label", ""))
 	_intro_overline.text = str(level.get("phase_label", ""))
@@ -339,11 +353,13 @@ func start_level(p_level: Dictionary, autostart: bool = false) -> void:
 		_intro_overlay.visible = false
 		_started = true
 		_refresh_step_ui()
+		_board.input_enabled = not _modal_open and not _paused and not _animating and not _finished
 	else:
 		_intro_overlay.visible = true
 		_instruction_label.text = "Read the goal, then tap Start wiring."
 		_target_label.text = ""
 		_clear_breaker_row()
+		_why_button.visible = false
 	_update_hud()
 
 
@@ -354,6 +370,17 @@ func _start_from_intro() -> void:
 	_started = true
 	Sfx.play("ui_start")
 	_refresh_step_ui()
+	_board.input_enabled = not _modal_open and not _paused and not _animating and not _finished
+
+
+func set_modal_open(value: bool) -> void:
+	_modal_open = value
+	if _card != null:
+		_card.visible = not value
+	if _bottom_bar != null:
+		_bottom_bar.visible = not value
+	if _board != null:
+		_board.input_enabled = not value and _started and not _paused and not _animating and not _finished and not _intro_overlay.visible
 
 
 func _restart() -> void:
@@ -389,11 +416,11 @@ func _set_paused(value: bool) -> void:
 		return
 	_paused = value
 	_pause_overlay.visible = value
-	_board.input_enabled = not value and not _animating
+	_board.input_enabled = not value and not _animating and not _modal_open and not _finished
 
 
 func _handle_node_clicked(node_id: String) -> void:
-	if not _started or _paused or _animating or state == null:
+	if not _started or _paused or _animating or _modal_open or _finished or state == null:
 		return
 	if state.completed:
 		return
@@ -466,7 +493,7 @@ func _handle_node_clicked(node_id: String) -> void:
 
 
 func _handle_drag_dropped(from_id: String, to_id: String) -> void:
-	if not _started or _paused or _animating or state == null or state.completed:
+	if not _started or _paused or _animating or _modal_open or _finished or state == null or state.completed:
 		return
 	var step: Dictionary = state.current_step()
 	if step.is_empty():
@@ -511,7 +538,7 @@ func _on_animation_finished() -> void:
 	if not _animating:
 		return
 	_animating = false
-	_board.input_enabled = not _paused
+	_board.input_enabled = not _paused and not _modal_open and not _finished
 	_refresh_step_ui()
 
 
@@ -540,6 +567,7 @@ func _refresh_step_ui() -> void:
 		_instruction_label.text = str(level.get("done_text", "All wired."))
 		_board.set_highlighted([])
 		_why_term = "Microgrid"
+		_why_button.visible = not Glossary.get_entry(_why_term).is_empty()
 		_target_label.modulate = COL_ICE
 		_continue_button.visible = state.all_thawed()
 		_update_completion_target()
@@ -547,7 +575,8 @@ func _refresh_step_ui() -> void:
 	var step: Dictionary = state.current_step()
 	_instruction_label.text = str(step.get("instruction", ""))
 	_why_term = str(step.get("term", ""))
-	var hl: Array = state.highlighted_nodes()
+	_why_button.visible = not Glossary.get_entry(_why_term).is_empty()
+	var hl: Array = state.actionable_nodes()
 	_board.set_highlighted(hl)
 	_target_label.modulate = COL_ICE
 	if str(step.get("action", "")) == "breaker":
@@ -587,11 +616,17 @@ func _update_completion_target() -> void:
 
 
 func _show_error(result: Dictionary) -> void:
+	if str(result.get("code", "")) == "choose_rating":
+		# The breaker rating buttons already say what to do; keep them visible and unobstructed.
+		_target_label.visible = false
+		if state != null and not _breaker_row.visible:
+			_show_breaker_options(state.current_step())
+		return
 	_target_label.modulate = COL_SNOW
 	var msg := str(result.get("message", "That did not work."))
 	_target_label.text = "! " + msg
 	_target_label.add_theme_color_override("font_color", COL_ERR_AMBER)
-	if _breaker_row.visible:
+	if _breaker_row.visible and str(result.get("code", "")) != "choose_rating":
 		_breaker_row.visible = false
 		_breaker_step_shown = false
 	_target_label.visible = true
@@ -600,6 +635,7 @@ func _show_error(result: Dictionary) -> void:
 	var term := str(result.get("term", ""))
 	if term != "":
 		_why_term = term
+	_why_button.visible = not Glossary.get_entry(_why_term).is_empty()
 
 
 func _clear_error_visuals() -> void:
@@ -622,6 +658,7 @@ func _clear_breaker_row() -> void:
 	_breaker_row.visible = false
 	_target_label.visible = true
 	for child in _breaker_row.get_children():
+		_breaker_row.remove_child(child)
 		child.queue_free()
 
 
@@ -630,10 +667,12 @@ func _show_breaker_options(step: Dictionary) -> void:
 		return
 	_breaker_step_shown = true
 	for child in _breaker_row.get_children():
+		_breaker_row.remove_child(child)
 		child.queue_free()
 	for option in step.get("options", []):
 		var rating := float(option)
 		var b := Button.new()
+		b.name = "BreakerOption_%d" % int(rating)
 		b.text = "%d A" % int(rating)
 		b.custom_minimum_size = Vector2(140, 44)
 		b.focus_mode = Control.FOCUS_NONE
@@ -652,6 +691,7 @@ func _on_continue_pressed() -> void:
 	if state == null or _finished:
 		return
 	_finished = true
+	_board.input_enabled = false
 	Sfx.play("ui_complete")
 	level_finished.emit(str(level.get("id", "")), state.summary())
 
@@ -675,7 +715,7 @@ func _update_hud() -> void:
 	if state == null:
 		return
 	_timer_label.text = "%02d:%02d" % [floori(state.elapsed_s / 60.0), int(state.elapsed_s) % 60]
-	_power_label.text = "Power %d W" % int(state.power_w)
+	_power_label.text = "Power %s" % Units.format_power(state.power_w)
 	var melt_fraction: float = 1.0 - state.snow_fraction()
 	if state.snow_zones.is_empty():
 		melt_fraction = 0.0
@@ -780,3 +820,111 @@ func apply_settings() -> void:
 
 func is_completed() -> bool:
 	return state != null and state.completed
+
+
+func _collect_buttons(root: Node, out: Array) -> void:
+	if root is Button:
+		var b := root as Button
+		if b.is_visible_in_tree() and not b.disabled and not b.is_queued_for_deletion():
+			var rect := b.get_global_rect()
+			if rect.size.x > 1.0 and rect.size.y > 1.0:
+				out.append({
+					"name": str(b.name),
+					"text": b.text,
+					"x": rect.position.x,
+					"y": rect.position.y,
+					"w": rect.size.x,
+					"h": rect.size.y,
+				})
+	for child in root.get_children():
+		_collect_buttons(child, out)
+
+
+## Buttons that are actually clickable in the current workshop overlay/state.
+func snapshot_buttons() -> Array:
+	var out: Array = []
+	if _modal_open:
+		return out
+	var roots: Array = []
+	if _intro_overlay.visible:
+		roots = [_intro_overlay]
+	elif _pause_overlay.visible:
+		roots = [_pause_overlay]
+	elif _why_panel.visible:
+		roots = [_why_panel]
+	elif _card != null and _bottom_bar != null:
+		roots = [_card, _bottom_bar]
+	for r in roots:
+		if r != null:
+			_collect_buttons(r as Node, out)
+	return out
+
+
+## Read-only snapshot for the browser VLA feed and tests.
+func debug_snapshot() -> Dictionary:
+	var step: Dictionary = state.current_step() if state != null else {}
+	var last_error: Dictionary = state.last_error if state != null else {}
+	var origin := Vector2.ZERO
+	var targets: Array = []
+	var houses: Array = []
+	var settled := true
+	var camera: Dictionary = {}
+	if _board != null:
+		origin = _board.get_global_rect().position
+		settled = _board.is_camera_settled()
+		camera = _board.camera_info()
+		camera["board_origin_x"] = origin.x
+		camera["board_origin_y"] = origin.y
+		camera["recenter_x"] = float(camera["recenter_x"]) + origin.x
+		camera["recenter_y"] = float(camera["recenter_y"]) + origin.y
+		if _board.input_enabled and state != null:
+			for raw in _board.snapshot_targets():
+				var t: Dictionary = (raw as Dictionary).duplicate()
+				t["x"] = float(t["x"]) + origin.x
+				t["y"] = float(t["y"]) + origin.y
+				t["w"] = float(t["w"])
+				t["h"] = float(t["h"])
+				targets.append(t)
+		for raw_house in _board.snapshot_houses():
+			var h: Dictionary = (raw_house as Dictionary).duplicate()
+			h["x"] = float(h["x"]) + origin.x
+			h["y"] = float(h["y"]) + origin.y
+			h["w"] = float(h["w"])
+			h["h"] = float(h["h"])
+			houses.append(h)
+	return {
+		"screen": "intro" if _intro_overlay.visible else ("paused" if _paused else "workshop"),
+		"level_id": str(level.get("id", "")),
+		"level_title": str(level.get("title", "")),
+		"step_index": int(state.step_index) if state != null else 0,
+		"step_count": int(state.step_count()) if state != null else 0,
+		"step_action": str(step.get("action", "")),
+		"step_source": str(step.get("source", "")),
+		"step_target": str(step.get("target", "")),
+		"step_connector": str(step.get("connector", "")),
+		"step_connectors": step.get("connectors", []),
+		"step_switch": str(step.get("switch", "")),
+		"step_breaker": str(step.get("breaker", "")),
+		"step_options": step.get("options", []),
+		"animating": _animating,
+		"instruction": _instruction_label.text if _instruction_label != null else "",
+		"target_text": _target_label.text if _target_label != null else "",
+		"done_text": str(level.get("done_text", "")),
+		"power_text": _power_label.text if _power_label != null else "",
+		"melt_text": _melt_label.text if _melt_label != null else "",
+		"completed": state != null and bool(state.completed),
+		"all_thawed": state != null and state.all_thawed(),
+		"continue_visible": _continue_button != null and _continue_button.visible,
+		"board_input_enabled": _board != null and _board.input_enabled,
+		"camera_settled": settled,
+		"camera": camera,
+		"board_targets": targets,
+		"houses": houses,
+		"last_error": {
+			"code": str(last_error.get("code", "")),
+			"message": str(last_error.get("message", "")),
+			"term": str(last_error.get("term", "")),
+		},
+		"modal_open": _modal_open,
+		"finished": _finished,
+	}

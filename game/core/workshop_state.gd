@@ -92,6 +92,24 @@ func highlighted_nodes() -> Array:
 	return []
 
 
+## Nodes the player may interact with right now. Everything else is inert.
+func actionable_nodes() -> Array:
+	return highlighted_nodes()
+
+
+## Visual power state of a house node: "off", "connected" or "powered".
+func house_status(node_id: String) -> String:
+	var n := node(node_id)
+	if str(n.get("subtype", "")) != "house":
+		return ""
+	if completed:
+		return "powered"
+	var breaker_id := str(n.get("house_breaker", ""))
+	if breaker_id != "" and bool(switches.get(breaker_id, false)):
+		return "connected"
+	return "off"
+
+
 func node(node_id: String) -> Dictionary:
 	return nodes.get(node_id, {})
 

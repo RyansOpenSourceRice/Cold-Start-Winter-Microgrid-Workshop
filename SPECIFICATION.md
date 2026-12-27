@@ -12,11 +12,11 @@ This document describes **what** the game does: its states, rules, inputs and ou
 | Targets | Mobile Web and Desktop Web (single-threaded Web build), native desktop for development |
 | Autoloads | `AppState` (`autoload/AppState.gd`), `Settings` (`autoload/GameSettings.gd`), `Glossary`, `Sfx` |
 | Input actions | `interact` (Space), `cancel` (Escape), `restart` (R), `skip` (Enter); pointer = mouse or touch |
-| Version | `game/core/game_info.gd` `VERSION`, shown on the title screen (`v0.1.0`) |
+| Version | `game/core/game_info.gd` `VERSION`, shown on the title screen (`v0.2.0`) |
 
 The game stores no personal data and makes no network calls at runtime. Settings are in memory for the session (persistent storage may be added without changing the contract below).
 
-## Title screen and shell (v0.1.x)
+## Title screen and shell (v0.2.x)
 
 - Shows the title "Cold Start: Winter Microgrid Workshop", tagline, version and the disclaimer "training aid, not electrical code".
 - **Start the Workshop** starts the three-phase main path at First Light. **Deep Wiring** opens the menu for the four deep modes. **Settings** and **About & Legal** open their panels.
@@ -32,17 +32,36 @@ The game stores no personal data and makes no network calls at runtime. Settings
 ## Glossary contract
 
 - Every technical name displayed in the game resolves to a glossary entry `{term, definition, why}` in `Glossary` (autoload) and is shown in a tooltip or the glossary drawer. Lookup is case-insensitive.
-- Entries in v0.1.x (27): PV, solar panel, microgrid, lever connector, port, conductor, AWG, polarity, series wiring, inverter, hybrid inverter, battery, load, heater, breaker, PV string, utility grid, point of common coupling, islanding, grounding and bonding, PV cable coupler, DC isolator, transfer switch, continuous load, ampacity, junction box and strip length. `docs/RESEARCH.md` lists further terms for later expansion.
+- Entries in v0.2.x (27): PV, solar panel, microgrid, lever connector, port, conductor, AWG, polarity, series wiring, inverter, hybrid inverter, battery, load, heater, breaker, PV string, utility grid, point of common coupling, islanding, grounding and bonding, PV cable coupler, DC isolator, transfer switch, continuous load, ampacity, junction box and strip length. `docs/RESEARCH.md` lists further terms for later expansion.
 
 ## Interaction contract
 
-- Clickable and tappable targets have a minimum size of 88 x 88 viewport pixels (portrait 720 wide).
+- Clickable and tappable targets have a minimum size of 88 x 88 screen pixels (portrait 720 wide), including after camera zoom (`88 / zoom` in board space).
+- **Only relevant features are active.** The board accepts input only on the current step's actionable nodes (`WorkshopState.actionable_nodes()`): both ends for a cable route, the named connector, the connector group, the switch or the breaker. Non-active nodes are dimmed to half alpha and ignore taps; once a level is complete the board accepts no input. Intro, pause, why and results overlays expose only their own buttons; the bottom bar and instruction card hide behind results modals; `Why?` hides when no term applies; breaker buttons appear only on breaker steps.
+- **Camera.** The 720 x 760 board is drawn through a camera transform (`game/core/view_frame.gd`, zoom range 0.75 to 1.15). Each step frames the union of active target rectangles plus padding, clamped to the board; completion frames the whole board. Dragging empty board background pans when content overflows the view; the mouse wheel zooms on desktop; a `Recenter` chip appears only after a manual pan. Camera moves tween smoothly and become instant with `Reduced motion`. The board clips its drawing to its viewport rectangle.
 - The next expected target is outlined with a slow-blinking yellow rounded highlight (about 2 second period, smooth fade, no strobing). With `Reduced motion` on, the outline is steady.
 - A text instruction card is always visible and states the next move in one sentence.
-- Wrong actions never end the run silently: the game explains the physical reason (for example reversed polarity, AC wire in a DC connector, wire gauge too small for the current, too many conductors in one port) and names the glossary term.
+- Wrong active actions never end the run silently: the game explains the physical reason (for example reversed polarity, AC wire in a DC connector, wire gauge too small for the current, too many conductors in one port) and names the glossary term. Non-active taps are ignored without an error.
 - Component placement is never a player step.
-- Routing a wrapped or lashed cable is a single drag of one cable object. Connecting a cable or 2-port or 5-port wire group to a lever connector animates every conductor of that group seating one by one, in order, followed by the lever closing. `skip` (Enter) or a tap completes the animation immediately.
+- Routing a wrapped or lashed cable is a single drag of one cable object (tap-tap is also accepted). Connecting a cable or 2-port or 5-port wire group to a lever connector animates every conductor of that group seating one by one, in order, followed by the lever closing. `skip` (Enter) or a tap completes the animation immediately.
 - Lever connector state: `open` (accepts conductors, does not conduct) and `closed` (clamps and conducts).
+
+## Units and display contract
+
+- Player-facing quantities use SI prefixes through `game/core/units.gd`: mantissa in `[1, 1000)`, up to 2 decimals, trailing zeros and dot trimmed, no thousands separators, rounding that would yield `1000 W` carries to `1 kW`.
+- Examples: `0 W`, `12 W`, `400 W`, `1 kW` (1000 W), `1.2 kW` (1200 W), `1.5 kW` (1500 W), `3.6 kW` (3600 W), `9 kW`, `1 MW`. Power is shown this way in the HUD, results modal, level labels/intros/done text and player-facing data names. Raw `1500 W`, `3600 W` and `1000 W` are forbidden in player copy; numeric watt fields and ids such as `heater_1500w` stay numeric/unchanged.
+- Voltage and current stay in V and A (for example `120 V`, `12.5 A`); `Units.format_si` supports other units if needed later.
+
+## House power-state contract
+
+- Every node with `subtype == "house"` has `WorkshopState.house_status(id)`: `"off"`, `"connected"` or `"powered"`; non-house nodes return `""`.
+- `deep_microgrid` houses carry a `house_breaker` (`h1 -> br_h1`, `h2 -> br_h2`, `h3 -> br_h3`). Closing a house breaker changes that house to `"connected"`; the microgrid bus is not live until the transfer switch closes (completion), when all three become `"powered"`. In `microgrid`, houses `h1..h9` stay `"off"` until completion, then all are `"powered"`.
+- Rendering is unambiguous with text, glyph and light, not colour alone: `off` is a cool slate house with dark windows and a `NO POWER` badge; `connected` keeps dark windows and shows an amber pilot dot with a `CONNECTED` badge; `powered` shows a warm amber interior, bright yellow (`#f7c948`) mullioned windows with a halo, a lit door transom and a yellow `POWER ON` badge. Snow stays capped on the roof. Reduced motion has no flicker.
+
+## Loading and relevance budget
+
+- `Levels.by_id(id)` builds only the requested level dictionary; `Levels.ids(difficulty)` and `Levels.meta(id)` give menus and results lightweight titles/subtitles/phase labels without constructing levels.
+- The workshop node is created on first level launch; modals rebuild only on open; the board culls nodes, wires, snow zones and pre-wired hints outside the camera's visible rectangle grown by a margin. (Godot Web packs all scripts in the PCK; dynamic level/UI construction and draw culling are the load strategy.)
 
 ## Electrical rules contract (core)
 
@@ -94,9 +113,9 @@ Each deep mode uses the same rules engine and ends in an explanatory summary.
 
 1. **Unit (`godot --headless --path game --script res://tests/run_unit_tests.gd`):** every rule above, both valid and invalid wiring; connector port count; series math; snow-melt arithmetic; tutorial step validation; glossary completeness for names used in data tables.
 2. **CI/CD E2E (`godot --headless --path game -- --e2e`):** drives the title screen and each phase through synthetic input and asserts state. CI also exports the Web build with the standard Godot 4.8 build and uploads the artifact.
-3. **VLA interaction (`tools/vla/run_vla.mjs`):** scripted browser run against the exported Web build (headless Chromium, 720 x 1280 viewport). It taps through First Light from the title to the results screen, screenshots every action into `artifacts/vla/` with `vla-summary.json`, and fails on page errors, wrong canvas size or fewer than six distinct screens. CI runs it in the `web-export` job. An optional model-driven VLA run stays gated on a CI secret.
-4. **Human interaction (`docs/PLAYTEST.md`):** checklist for the 45 second hook, 2 minute comprehension, 4 to 10 minute completion, phone and desktop pointer input, tooltip coverage and trademark-free text.
+3. **VLA interaction (`tools/vla/run_vla.mjs`):** scripted browser run against the exported Web build (headless Chromium, 720 x 1280 viewport, URL `?vla=1`). It plays the whole game: First Light, House Backup, Microgrid, then all four Deep Wiring levels, including one real drag route, a background pan + mouse-wheel zoom + Recenter camera check, a wrong 15 A breaker rejection before 20 A, all snow thaws, results screens and only-active-control checks. It screenshots every action into `artifacts/vla/` with `vla-summary.json`, and fails on page/console errors, wrong canvas size, missing levels, wrong SI power text, wrong house statuses, unrelated active buttons, off-target clicks having an effect, or fewer than 25 distinct screens. The read-only state feed is documented in `tools/vla/README.md`; the real-world reflection prompt and recorded assessment are `tools/vla/REAL_WORLD_PROMPT.md` and `docs/VLA_EMULATION_ASSESSMENT.md`. CI runs it in the `web-export` job.
+4. **Human interaction (`docs/PLAYTEST.md`):** checklist for the 45 second hook, 2 minute comprehension, 4 to 10 minute completion, camera/relevance gating, house states, SI units, phone and desktop pointer input, tooltip coverage and trademark-free text.
 
 ## Version compatibility
 
-- Version 0.1.x covers the title shell, workshop, seven levels and game layer in the same project layout. Data tables are versioned by the `version` field in `game/core/data/*.json`.
+- Version 0.2.x covers the title shell, workshop, seven levels, SI units, active-target relevance gating, board camera, lit house states and full-game VLA playthrough in the same project layout. Data tables are versioned by the `version` field in `game/core/data/*.json`.

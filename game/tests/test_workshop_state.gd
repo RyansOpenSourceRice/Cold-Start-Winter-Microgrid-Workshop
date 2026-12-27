@@ -261,3 +261,119 @@ func test_levels_count_and_split() -> String:
 	if Levels.by_id("does_not_exist").size() != 0:
 		return "unknown level id should return an empty dictionary"
 	return ""
+
+
+func test_level_metadata_matches_levels() -> String:
+	for id in Levels.ids():
+		var lv: Dictionary = Levels.by_id(str(id))
+		var meta: Dictionary = Levels.meta(str(id))
+		for key in ["id", "title", "phase_label", "difficulty", "subtitle"]:
+			if str(lv.get(key, "")) != str(meta.get(key, "")):
+				return "%s metadata %s mismatch: '%s' vs '%s'" % [str(id), key, str(meta.get(key, "")), str(lv.get(key, ""))]
+	if Levels.ids("main") != ["first_light", "house_backup", "microgrid"]:
+		return "main ids changed without updating metadata"
+	if Levels.ids("deep").size() != 4:
+		return "expected 4 deep ids"
+	return ""
+
+
+func test_house_status_transitions() -> String:
+	var deep := WorkshopState.new(Levels.by_id("deep_microgrid"))
+	for hid in ["h1", "h2", "h3"]:
+		if deep.house_status(hid) != "off":
+			return "deep_microgrid %s should start off" % hid
+	if deep.house_status("mg_bus") != "":
+		return "non-house node should have empty status"
+	var first: Dictionary = deep.interact("br_h1")
+	if not first["ok"]:
+		return "closing br_h1 failed: %s" % str(first.get("message", ""))
+	if deep.house_status("h1") != "connected":
+		return "h1 should be connected after br_h1 closes, got %s" % deep.house_status("h1")
+	if deep.house_status("h2") != "off":
+		return "h2 should still be off"
+	var solved := _solve(Levels.by_id("deep_microgrid"))
+	if not solved["ok"]:
+		return "deep_microgrid did not solve"
+	var deep_done: RefCounted = solved["state"]
+	for hid in ["h1", "h2", "h3"]:
+		if deep_done.house_status(hid) != "powered":
+			return "deep_microgrid %s should be powered at completion" % hid
+	var micro := WorkshopState.new(Levels.by_id("microgrid"))
+	if micro.house_status("h1") != "off" or micro.house_status("h4") != "off":
+		return "microgrid houses should start off"
+	var micro_solved := _solve(Levels.by_id("microgrid"))
+	var micro_done: RefCounted = micro_solved["state"]
+	if not micro_solved["ok"]:
+		return "microgrid did not solve"
+	for hid in ["h1", "h2", "h3", "h4", "h9"]:
+		if micro_done.house_status(hid) != "powered":
+			return "microgrid %s should be powered at completion" % hid
+	return ""
+
+
+func test_actionable_nodes_follow_current_step() -> String:
+	var state := WorkshopState.new(Levels.by_id("first_light"))
+	if state.actionable_nodes() != ["panel", "wall"]:
+		return "route step should activate source and target, got %s" % str(state.actionable_nodes())
+	state.route_to("wall")
+	if state.actionable_nodes() != ["conn_pos"]:
+		return "connect step should activate only its connector, got %s" % str(state.actionable_nodes())
+	var solved := _solve(Levels.by_id("first_light"))
+	var done: RefCounted = solved["state"]
+	if not done.actionable_nodes().is_empty():
+		return "completed level should have no actionable nodes"
+	return ""
+
+
+func _si_leaks(value: Variant) -> String:
+	if value is String:
+		var text := str(value)
+		for needle in ["1000 W", "1200 W", "1500 W", "3600 W", "9000 W"]:
+			if text.contains(needle):
+				return needle
+		return ""
+	if value is Array:
+		for item in (value as Array):
+			var found := _si_leaks(item)
+			if found != "":
+				return found
+	elif value is Dictionary:
+		for key in (value as Dictionary):
+			var found := _si_leaks((value as Dictionary)[key])
+			if found != "":
+				return found
+	return ""
+
+
+func test_player_copy_uses_si_prefixes() -> String:
+	for level in Levels.all_levels():
+		var lv: Dictionary = level
+		var leak := _si_leaks(lv)
+		if leak != "":
+			return "level %s copy still contains raw '%s'" % [str(lv.get("id", "")), leak]
+	return ""
+
+
+func test_house_nodes_are_large_and_inside_board() -> String:
+	for level in Levels.all_levels():
+		var lv: Dictionary = level
+		var board_w := 720.0
+		var board_h := 760.0
+		var board: Array = lv.get("board_size", [])
+		if board.size() >= 2:
+			board_w = float(board[0])
+			board_h = float(board[1])
+		for raw_node in lv.get("nodes", []):
+			var n: Dictionary = raw_node
+			var rect: Array = n.get("rect", [])
+			if rect.size() < 4:
+				continue
+			var x := float(rect[0])
+			var y := float(rect[1])
+			var w := float(rect[2])
+			var h := float(rect[3])
+			if x < 0.0 or y < 0.0 or x + w > board_w + 0.01 or y + h > board_h + 0.01:
+				return "%s node %s is outside the board" % [str(lv.get("id", "")), str(n.get("id", ""))]
+			if str(n.get("subtype", "")) == "house" and (w < 96.0 or h < 92.0):
+				return "%s house %s is too small for a readable lit state (%s x %s)" % [str(lv.get("id", "")), str(n.get("id", "")), str(w), str(h)]
+	return ""

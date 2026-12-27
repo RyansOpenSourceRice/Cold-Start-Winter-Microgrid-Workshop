@@ -2,10 +2,27 @@
 
 All notable changes to this project are recorded here. Format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-27
 
 ### Added
 
+- Lit house power states: `WorkshopState.house_status` (`off` / `connected` / `powered`), `house_breaker` links in Deep Microgrid, `NO POWER` / `CONNECTED` / `POWER ON` badges, amber interior, halo and bright yellow mullioned windows, wider/taller house nodes and adjusted Microgrid geometry.
+- SI unit formatter `game/core/units.gd` with tests: player-facing power now shows `400 W`, `1.2 kW`, `1.5 kW`, `3.6 kW` in HUD, results, level labels/intros/done text and heater data names; copy-guard test forbids raw 1000/1200/1500/3600 W strings.
+- Board camera `game/core/view_frame.gd` (pure framing math, tests): frames active targets per step, fits content on completion, background pan, mouse-wheel zoom, Recenter chip, clipped drawing, screen-space 88 px hit targets and visible-rect culling.
+- Relevance gating: `WorkshopState.actionable_nodes()` and Workshop snapshots; non-active nodes are dimmed and inert, overlay buttons only, results modal hides the card/bottom bar and disables the board, `breaker options` remain visible after tapping the breaker, and `Why?` hides when no term applies.
+- Lazy level construction: `Levels.by_id` builds only the requested level and `Levels.ids` / `Levels.meta` drive menus/results.
+- Full-game scripted browser VLA (`tools/vla/run_vla.mjs`, read-only `?vla=1` feed): plays all 7 levels with 86 action screenshots, including a background pan/wheel-zoom/Recenter camera check, a drag route, wrong 15 A breaker rejection then 20 A, house off/connected/powered checks, SI power assertions, off-target click assertion and active-button checks; `tools/vla/REAL_WORLD_PROMPT.md` and `docs/VLA_EMULATION_ASSESSMENT.md` record the real-world emulation question and answer.
+- Store and promo screenshot sources refreshed from the v0.2.0 VLA run (lit houses, kW HUD); `tools/store/README.md` updated.
+
+### Fixed
+
+- Tapping the AC breaker in a breaker-sizing step no longer hides the 15 A / 20 A / 30 A buttons behind the error text.
+- Board drawing is clipped inside its viewport so a zoomed/panned camera never overlaps the HUD or instruction card.
+- Reopening the results/deep menu replaces modal children immediately so button/heading names stay stable.
+
+### Changed
+
+- Version bumped to `0.2.0` (`GameInfo.VERSION`, `project.godot`, `electrical.json`, `CITATION.cff`); `SPECIFICATION.md`, `DESIGN.md`, `ROADMAP.md`, `docs/PLAYTEST.md`, `docs/SESSION_LOG.md`, `tools/vla/README.md` and README updated.
 - Initial repository configuration for Devs That Jam DTJ36 #33: Godot 4.8 GDScript project in `game/` (engine-free rules core in `game/core/`, headless unit-test runner and E2E smoke in `game/tests/`), GitHub Actions CI, pre-commit suite, Renovate config, and owned-repository baseline documents.
 - Title screen shell with Start placeholder, Settings (reduced motion, sound, high-contrast wire labels, larger text, each explained), About and Legal screen, and glossary of 20 starter terms.
 - Portrait 720 x 1280 project settings, GL Compatibility renderer, no-threads Web export preset, input actions, autoloads (`AppState`, `Settings`, `Glossary`, `Sfx`).
@@ -22,4 +39,5 @@ All notable changes to this project are recorded here. Format follows [Keep a Ch
 - Switched the Godot project from C# to GDScript after the configuration spike: Godot 4.8 stable mono refuses Web export (`Exporting to Web is currently not supported in Godot 4 when using C#/.NET`), and the mono template archive ships no web templates. Browser playability is a hard requirement, so the game uses GDScript and the standard Godot 4.8 build for tests and Web export. Rationale recorded in `DESIGN.md`.
 - Repository renamed to `RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop`; docs, badge and citation URLs updated.
 
-[Unreleased]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/commits/main
+[0.2.0]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.1.1...v0.2.0
+[Unreleased]: https://github.com/RyansOpenSourceRice/Cold-Start-Winter-Microgrid-Workshop/compare/v0.2.0...main

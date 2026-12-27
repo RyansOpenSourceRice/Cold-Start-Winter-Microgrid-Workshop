@@ -5,7 +5,8 @@
 - Three-phase main path: First Light (solar to wall), House Backup (solar plus battery plus load), Microgrid (teach one unit, replicate across 3 houses per grid and 3 microgrids, 27 panels).
 - Snow-melt payoff: delivered power melts snow across the microgrid.
 - Deep Wiring modes: deep solar panel, deep heater load, deep house and deep microgrid.
-- Testing ladder: headless GDScript unit tests, CI headless E2E and web export artifact, scripted browser VLA interaction run in CI (`tools/vla/`), human playtest checklist (`docs/PLAYTEST.md`).
+- Testing ladder: headless GDScript unit tests (units, house states, view-frame math), CI headless E2E and web export artifact, full-game scripted browser VLA interaction run in CI (`tools/vla/`, all 7 levels, SI units, house states, active-target gating), human playtest checklist (`docs/PLAYTEST.md`).
+- Playtest-feedback polish (v0.2.0): lit off/connected/powered houses, SI prefix display, only-active controls, board camera with pan/zoom/culling, lazy level construction, and a recorded real-world VLA emulation assessment (`docs/VLA_EMULATION_ASSESSMENT.md`).
 - Web build published to itch.io and submitted to the jam with AI and pre-made-asset disclosure.
 
 ## After the jam
@@ -15,6 +16,7 @@
 - Additional microgrid scenarios (grid-tied export, intentional islanding, battery-only outage, a failed string) using the same rules engine.
 - Automatic publishing to itch.io through the build pipeline once an itch.io API key is supplied.
 - Localization, starting with translation keys extracted from the current UI strings.
+- Physical-world VLA skill work needs hardware, embodiment, demonstrations and supervision as listed in `docs/VLA_EMULATION_ASSESSMENT.md`; not a software-only jam follow-up.
 
 ## Explicitly not planned
 

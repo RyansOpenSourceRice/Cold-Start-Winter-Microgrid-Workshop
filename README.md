@@ -21,7 +21,7 @@ A short, browser-first training game about wiring a solar microgrid in winter: r
 3. **Microgrid** - wire the house feeder, microgrid node and grid-tie disconnect, then watch the pattern repeat across 3 houses per grid and 3 microgrids (27 panels) while the snow melts.
 4. **Deep Wiring** - optional panel-by-panel practice: deep solar panel, deep heater load, deep house and deep microgrid, with the same real checks.
 
-Every clickable target has a slow-blinking yellow outline, every move carries a text instruction, and every technical name has a tooltip and a glossary entry.
+Every clickable target has a slow-blinking yellow outline, only the current step’s targets are bright and active, the board camera frames the active target and can pan/zoom, houses show clear `NO POWER` / `CONNECTED` / `POWER ON` lighting, and power reads in SI units (`400 W`, `1.2 kW`, `3.6 kW`). Every move carries a text instruction, and every technical name has a tooltip and a glossary entry.
 
 ## Run and test
 
@@ -38,6 +38,10 @@ godot --path game
 # export the Web build
 godot --headless --path game --export-release "Web" build/web/index.html
 
+# browser smoke and full-game scripted VLA playthrough (after Web export)
+node tools/ci/web_smoke.mjs build/web artifacts/web-smoke.png
+node tools/vla/run_vla.mjs build/web artifacts/vla
+
 # pre-commit suite (lint, spelling, secrets, hygiene)
 uvx pre-commit run --all-files
 ```
@@ -46,7 +50,7 @@ Why GDScript and a plain Godot build: Godot 4.8 refuses Web export for C#/.NET p
 
 For local Web exports, install the standard 4.8 web templates from the `Godot_v4.8-stable_export_templates.tpz` archive into `~/.local/share/godot/export_templates/4.8.stable/` (the CI workflow does this automatically and caches the result).
 
-See [AGENTS.md](AGENTS.md) for agent rules and command list, [DESIGN.md](DESIGN.md) for why the project is shaped this way, [SPECIFICATION.md](SPECIFICATION.md) for the behavioral contract, and [ROADMAP.md](ROADMAP.md) for what is next.
+See [AGENTS.md](AGENTS.md) for agent rules and command list, [DESIGN.md](DESIGN.md) for why the project is shaped this way, [SPECIFICATION.md](SPECIFICATION.md) for the behavioral contract, and [ROADMAP.md](ROADMAP.md) for what is next. The full-game VLA playthrough and its real-world emulation assessment are in [tools/vla/README.md](tools/vla/README.md) and [docs/VLA_EMULATION_ASSESSMENT.md](docs/VLA_EMULATION_ASSESSMENT.md).
 
 ## AI and asset disclosure
 

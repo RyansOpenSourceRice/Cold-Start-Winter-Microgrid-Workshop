@@ -20,13 +20,14 @@ Three screenshots captured from the exported Web build live in `sources/`:
 
 | File | Source | Used by |
 | --- | --- | --- |
-| `first-light-intro.png` | VLA step 02 (First Light intro card) | banner, wide cover |
-| `first-light-complete.png` | VLA step 07 (First Light solved, lamp lit) | banner, social, wide cover |
-| `deep-microgrid.png` | Deep Microgrid board | banner, social, wide cover |
+| `first-light-intro.png` | VLA step `02-first_light-intro.png` (First Light intro card) | banner, wide cover |
+| `first-light-complete.png` | VLA step `09-first_light-complete-lit.png` (First Light solved, lamp lit, 400 W) | banner, social, wide cover |
+| `deep-microgrid.png` | VLA step `85-deep_microgrid-complete-lit.png` (Deep Microgrid islanded, lit houses, 3.6 kW) | banner, social, wide cover |
 
 Refresh them from a new build with `node tools/vla/run_vla.mjs build/web artifacts/vla`
-and copy `artifacts/vla/02-intro.png`, `artifacts/vla/07-pv-neg-seated.png` and
-the Deep Microgrid screenshot into `tools/store/sources/`.
+and copy `artifacts/vla/02-first_light-intro.png`,
+`artifacts/vla/09-first_light-complete-lit.png` and
+`artifacts/vla/85-deep_microgrid-complete-lit.png` into `tools/store/sources/`.
 
 ## Outputs and where they go on itch.io
 

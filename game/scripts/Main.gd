@@ -6,6 +6,7 @@ const GameInfo := preload("res://core/game_info.gd")
 const Snowfield := preload("res://scripts/snowfield.gd")
 const Levels := preload("res://core/levels.gd")
 const Workshop := preload("res://scripts/workshop.gd")
+const Units := preload("res://core/units.gd")
 
 var _title_root: Control
 var _title_label: Label
@@ -18,14 +19,137 @@ var _workshop: Control
 var _modal: PanelContainer
 var _modal_body: VBoxContainer
 var _main_index: int = 0
+var _vla_enabled: bool = false
+var _last_vla_json: String = ""
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_title_screen()
 	_build_modal()
+	_detect_vla()
 	if "--e2e" in OS.get_cmdline_user_args():
 		_run_e2e_smoke.call_deferred()
+
+
+func _detect_vla() -> void:
+	if not OS.has_feature("web"):
+		return
+	if not Engine.has_singleton("JavaScriptBridge"):
+		return
+	var bridge: Object = Engine.get_singleton("JavaScriptBridge")
+	var query: Variant = bridge.call("eval", "window.location.search", true)
+	_vla_enabled = str(query).find("vla=1") >= 0
+
+
+func _process(_delta: float) -> void:
+	if _vla_enabled:
+		_publish_vla()
+
+
+func _publish_vla() -> void:
+	var encoded := JSON.stringify(_vla_snapshot())
+	if encoded == _last_vla_json:
+		return
+	_last_vla_json = encoded
+	var bridge: Object = Engine.get_singleton("JavaScriptBridge")
+	var script := "window.__coldStartVla = JSON.parse(%s);" % JSON.stringify(encoded)
+	bridge.call("eval", script, true)
+
+
+func _collect_buttons(root: Node, out: Array) -> void:
+	if root is Button:
+		var b := root as Button
+		if b.is_visible_in_tree() and not b.disabled and not b.is_queued_for_deletion():
+			var rect := b.get_global_rect()
+			if rect.size.x > 1.0 and rect.size.y > 1.0:
+				out.append({
+					"name": str(b.name),
+					"text": b.text,
+					"x": rect.position.x,
+					"y": rect.position.y,
+					"w": rect.size.x,
+					"h": rect.size.y,
+				})
+	for child in root.get_children():
+		_collect_buttons(child, out)
+
+
+func _vla_snapshot() -> Dictionary:
+	var snap := {
+		"screen": "title",
+		"title_visible": _title_root.visible,
+		"workshop_visible": _workshop != null and _workshop.visible,
+		"modal_visible": _modal.visible,
+		"modal_heading": "",
+		"modal_lines": [],
+		"buttons": [],
+		"level_id": "",
+		"level_title": "",
+		"step_index": 0,
+		"step_count": 0,
+		"step_action": "",
+		"step_source": "",
+		"step_target": "",
+		"step_connector": "",
+		"step_connectors": [],
+		"step_switch": "",
+		"step_breaker": "",
+		"step_options": [],
+		"animating": false,
+		"instruction": "",
+		"target_text": "",
+		"done_text": "",
+		"power_text": "",
+		"melt_text": "",
+		"completed": false,
+		"all_thawed": false,
+		"continue_visible": false,
+		"board_input_enabled": false,
+		"camera_settled": true,
+		"camera": {},
+		"board_targets": [],
+		"houses": [],
+		"last_error": {},
+		"modal_open": false,
+		"finished": false,
+	}
+	if _modal.visible:
+		snap["screen"] = "modal"
+		var heading: Node = _modal_body.get_node_or_null("ModalHeading")
+		if heading is Label:
+			snap["modal_heading"] = (heading as Label).text
+		var lines: Array = []
+		for child in _modal_body.get_children():
+			if child is Label and not child.is_queued_for_deletion():
+				lines.append((child as Label).text)
+		snap["modal_lines"] = lines
+		var modal_buttons: Array = []
+		_collect_buttons(_modal, modal_buttons)
+		snap["buttons"] = modal_buttons
+	if _workshop != null and _workshop.visible:
+		var ws: Dictionary = _workshop.debug_snapshot()
+		for key in ws:
+			snap[key] = ws[key]
+		if _modal.visible:
+			snap["screen"] = "modal"
+			snap["modal_open"] = true
+			var modal_buttons2: Array = []
+			_collect_buttons(_modal, modal_buttons2)
+			snap["buttons"] = modal_buttons2
+		else:
+			var ws_buttons: Array = _workshop.snapshot_buttons()
+			snap["buttons"] = ws_buttons
+	elif _title_root.visible and not _modal.visible:
+		var title_buttons: Array = []
+		_collect_buttons(_title_root, title_buttons)
+		snap["buttons"] = title_buttons
+	else:
+		# Modal over the title screen (Deep Wiring, Settings, Glossary, About).
+		var modal_buttons3: Array = []
+		_collect_buttons(_modal, modal_buttons3)
+		snap["buttons"] = modal_buttons3
+	return snap
 
 
 # ------------------------------------------------------------------ title
@@ -194,6 +318,7 @@ func _set_modal_bounds(compact: bool = false, tall: bool = false) -> void:
 func _open_modal(heading: String) -> void:
 	_set_modal_bounds()
 	for child in _modal_body.get_children():
+		_modal_body.remove_child(child)
 		child.queue_free()
 	var title := Label.new()
 	title.name = "ModalHeading"
@@ -204,6 +329,14 @@ func _open_modal(heading: String) -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	_modal_body.add_child(title)
 	_modal.visible = true
+	if _workshop != null and _workshop.visible:
+		_workshop.set_modal_open(true)
+
+
+func _hide_modal() -> void:
+	_modal.visible = false
+	if _workshop != null and _workshop.visible:
+		_workshop.set_modal_open(false)
 
 
 func _add_modal_text(text: String, font_size: int = 22, color: Color = Color(0.88, 0.93, 0.98)) -> Label:
@@ -227,7 +360,7 @@ func _add_modal_button(node_name: String, text: String, bg: Color, fg: Color, on
 
 
 func _add_close_button() -> void:
-	_add_modal_button("CloseButton", "Close", Color(0.24, 0.4, 0.58), Color(0.95, 0.97, 1.0), func() -> void: _modal.visible = false)
+	_add_modal_button("CloseButton", "Close", Color(0.24, 0.4, 0.58), Color(0.95, 0.97, 1.0), _hide_modal)
 
 
 # ------------------------------------------------------------------ workshop hosting
@@ -251,6 +384,7 @@ func _ensure_workshop() -> void:
 func _launch_level(level: Dictionary, autostart: bool) -> void:
 	_ensure_workshop()
 	_modal.visible = false
+	_workshop.set_modal_open(false)
 	_title_root.visible = false
 	_workshop.visible = true
 	_workshop.apply_settings()
@@ -258,14 +392,15 @@ func _launch_level(level: Dictionary, autostart: bool) -> void:
 
 
 func _start_main(index: int) -> void:
-	var mains: Array = Levels.main_levels()
+	var mains: Array = Levels.ids("main")
 	_main_index = clampi(index, 0, mains.size() - 1)
-	_launch_level(mains[_main_index], false)
+	_launch_level(Levels.by_id(str(mains[_main_index])), false)
 
 
 func _on_workshop_back() -> void:
 	if _workshop != null:
 		_workshop.visible = false
+		_workshop.set_modal_open(false)
 	_title_root.visible = true
 	_modal.visible = false
 	Sfx.play("ui_open")
@@ -278,27 +413,30 @@ func _show_deep_menu() -> void:
 	Sfx.play("ui_open")
 	_open_modal("Deep Wiring")
 	_add_modal_text("Four optional deep dives with the same checks, more steps and a shorter lesson.", 21, Color(0.72, 0.82, 0.92))
-	for level in Levels.deep_levels():
-		var lv: Dictionary = level
-		var lv_id := str(lv.get("id", ""))
-		_add_modal_button("Deep_%s" % lv_id, str(lv.get("title", lv_id)), Color(0.11, 0.19, 0.3), Color(0.92, 0.96, 1.0), func() -> void: _launch_level(lv, false))
-		_add_modal_text(str(lv.get("subtitle", "")), 19, Color(0.72, 0.82, 0.92))
+	for id in Levels.ids("deep"):
+		var lv_id := str(id)
+		var lv_meta: Dictionary = Levels.meta(lv_id)
+		_add_modal_button("Deep_%s" % lv_id, str(lv_meta.get("title", lv_id)), Color(0.11, 0.19, 0.3), Color(0.92, 0.96, 1.0), func() -> void: _launch_level(Levels.by_id(lv_id), false))
+		_add_modal_text(str(lv_meta.get("subtitle", "")), 19, Color(0.72, 0.82, 0.92))
 	_add_close_button()
 
 
 func _show_results(level_id: String, summary: Dictionary) -> void:
 	var level: Dictionary = Levels.by_id(level_id)
-	var is_main := str(level.get("difficulty", "")) == "main"
-	var is_last_main := is_main and _main_index >= Levels.main_levels().size() - 1
+	var level_meta: Dictionary = Levels.meta(level_id)
+	var main_ids: Array = Levels.ids("main")
+	var is_main := str(level_meta.get("difficulty", "")) == "main"
+	var is_last_main := is_main and _main_index >= main_ids.size() - 1
 	var heading := "Microgrid online" if is_last_main else ("Lesson complete" if is_main else "Deep dive complete")
 	_open_modal(heading)
 	_set_modal_bounds(true)
-	_add_modal_text(str(level.get("title", "")) + " - " + str(level.get("done_text", "")), 21, Color(0.88, 0.93, 0.98))
+	_add_modal_text(str(level_meta.get("title", "")) + " - " + str(level.get("done_text", "")), 21, Color(0.88, 0.93, 0.98))
 	var melt_percent := int(round((1.0 - float(summary.get("snow_fraction", 1.0))) * 100.0))
 	var seconds := int(float(summary.get("elapsed_s", 0.0)))
-	_add_modal_text("Power %d W   -   Snow melted %d%%   -   Time %02d:%02d" % [int(summary.get("power_w", 0.0)), melt_percent, floori(float(seconds) / 60.0), seconds % 60], 24, Color(0.97, 0.79, 0.28))
+	_add_modal_text("Power %s   -   Snow melted %d%%   -   Time %02d:%02d" % [Units.format_power(float(summary.get("power_w", 0.0))), melt_percent, floori(float(seconds) / 60.0), seconds % 60], 24, Color(0.97, 0.79, 0.28))
 	if is_main and not is_last_main:
-		_add_modal_button("NextButton", "Next: " + str((Levels.main_levels()[_main_index + 1] as Dictionary).get("title", "Next")), Color(0.97, 0.79, 0.28), Color(0.08, 0.1, 0.14), func() -> void: _start_main(_main_index + 1))
+		var next_meta: Dictionary = Levels.meta(str(main_ids[_main_index + 1]))
+		_add_modal_button("NextButton", "Next: " + str(next_meta.get("title", "Next")), Color(0.97, 0.79, 0.28), Color(0.08, 0.1, 0.14), func() -> void: _start_main(_main_index + 1))
 	elif is_main and is_last_main:
 		_add_modal_button("AgainButton", "Play again", Color(0.97, 0.79, 0.28), Color(0.08, 0.1, 0.14), func() -> void: _start_main(0))
 	else:
@@ -428,8 +566,8 @@ func _run_e2e_smoke() -> void:
 	if ok:
 		var previous_motion2 := Settings.reduced_motion
 		Settings.reduced_motion = true
-		for level in Levels.all_levels():
-			var lv: Dictionary = level
+		for level_id in Levels.ids():
+			var lv: Dictionary = Levels.by_id(str(level_id))
 			_launch_level(lv, true)
 			await get_tree().process_frame
 			var solved: Dictionary = _workshop.debug_solve_level()
