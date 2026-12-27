@@ -22,8 +22,10 @@ can draw the existing seating animation without runtime SVG parsing.
 
 The generator and generated SVGs are committed together. Godot writes the matching
 `.svg.import` files after `godot --headless --path game --import` or the first
-export; commit those too. These are original, AI-assisted in-repo assets and are
-disclosed on itch.io and the jam form. No product or brand marks may be added.
+export; commit those too. CI's unit/E2E job runs `godot --headless --path game
+--import` on a fresh checkout before loading scripts that `preload` the sprites.
+These are original, AI-assisted in-repo assets and are disclosed on itch.io and
+the jam form. No product or brand marks may be added.
 
 `BoardView._draw_connector` stretches each sprite into the existing connector
 rect and overlays the dynamic port mouths, seated conductor colours, rating/strip

@@ -15,6 +15,9 @@ information lives in the root [README.md](../README.md).
 ## Run and test
 
 ```sh
+# fresh checkout: import generated SVG sprites before headless tests
+godot --headless --path game --import
+
 # unit tests (headless, no editor UI)
 godot --headless --path game --script res://tests/run_unit_tests.gd
 
@@ -54,7 +57,7 @@ Godot 4.8 build for tests and exports.
 
 - `pre-commit` runs Betterleaks (secret detection), Codespell, YAML/JSON checks
   and file hygiene.
-- `test` runs headless unit tests and the headless E2E smoke.
+- `test` imports project resources (`godot --headless --path game --import`, required on a fresh checkout for the generated lever SVGs) then runs headless unit tests and the headless E2E smoke.
 - `web-export` exports the Web build, runs browser smoke
   (`tools/ci/web_smoke.mjs`), then browser interaction E2E
   (`tools/e2e/run_browser_e2e.mjs`).

@@ -40,6 +40,8 @@ jobs:
           ln -sf "Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/godot/godot"
           echo "$HOME/godot" >> "$GITHUB_PATH"
           "$HOME/godot/godot" --version
+      - name: Import project resources
+        run: godot --headless --path game --import
       - name: Unit tests
         run: godot --headless --path game --script res://tests/run_unit_tests.gd
       - name: Headless E2E smoke

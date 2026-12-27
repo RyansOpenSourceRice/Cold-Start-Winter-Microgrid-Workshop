@@ -15,6 +15,7 @@ Guidance for AI agents working in this repository. This is a validated subset of
 ## Required commands
 
 ```sh
+godot --headless --path game --import                                # fresh checkout: import generated SVG sprites
 godot --headless --path game --script res://tests/run_unit_tests.gd   # unit tests
 godot --headless --path game -- --e2e                                # headless E2E smoke
 godot --headless --path game --export-release "Web" build/web/index.html   # web export (standard Godot 4.8 build)
