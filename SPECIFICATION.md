@@ -12,7 +12,7 @@ This document describes **what** the game does: its states, rules, inputs and ou
 | Targets | Mobile Web and Desktop Web (single-threaded Web build), native desktop for development |
 | Autoloads | `AppState` (`autoload/AppState.gd`), `Settings` (`autoload/GameSettings.gd`), `Glossary`, `Sfx` |
 | Input actions | `interact` (Space), `cancel` (Escape), `restart` (R), `skip` (Enter); pointer = mouse or touch |
-| Version | `game/core/game_info.gd` `VERSION`, shown on the title screen (`v0.3.0`) |
+| Version | `game/core/game_info.gd` `VERSION`, shown on the title screen and in About & Legal (`v0.3.1`) |
 
 The game stores no personal data and makes no network calls at runtime. Settings are in memory for the session (persistent storage may be added without changing the contract below).
 
@@ -27,7 +27,7 @@ The game stores no personal data and makes no network calls at runtime. Settings
   - `Sound` - enables interface sounds, music and voice (default on).
   - `High-contrast wire labels` - adds large `PV+`, `PV-`, `L`, `N`, `PE` tags beside wire ends.
   - `Larger text (115%)` - scales interface text.
-- **About & Legal** shows the project description, version, Apache-2.0 license, AI disclosure, "training aid" disclaimer and open-source component notice.
+- **About & Legal** shows the project description, version (`GameInfo.VERSION`), Apache-2.0 license, AI disclosure stating all gameplay assets are original and no pre-made assets are used, "training aid" disclaimer and open-source component notice.
 
 ## Glossary contract
 
@@ -128,4 +128,4 @@ Each deep mode uses the same rules engine and ends in an explanatory summary.
 
 ## Version compatibility
 
-- Version 0.3.x covers the title shell, workshop, seven levels, SI units, active-target relevance gating, board camera, lit house states, breaker rating prompt, Complete House Backup wording, Ethernet/RS-485/CAN data layer, generated lever sprites and full-game browser interaction E2E in the same project layout. Data tables are versioned by the `version` field in `game/core/data/*.json` (electrical and comms both `0.3.0`).
+- Version 0.3.x covers the title shell, workshop, seven levels, SI units, active-target relevance gating, board camera, lit house states, breaker rating prompt, Complete House Backup wording, Ethernet/RS-485/CAN data layer, generated lever sprites and full-game browser interaction E2E in the same project layout. Version 0.3.1 is the About & Legal version/disclosure hotfix. Data tables are versioned by the `version` field in `game/core/data/*.json` (electrical and comms both `0.3.1`).

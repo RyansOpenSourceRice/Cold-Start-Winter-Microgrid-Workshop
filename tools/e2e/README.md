@@ -62,7 +62,7 @@ coordinates.
   `*-breaker-options.png` / `*-breaker-rejected.png` evidence)
 - `artifacts/browser-e2e/browser-e2e-summary.json`: completion list, units seen,
   house evidence, data evidence, checks, failures, screenshot list, log/page
-  errors. The v0.3.0 run records 97 action steps/screens.
+  errors. The v0.3.1 run records 98 action steps/screens (including the About & Legal modal check).
 
 ## Separate VLA evaluation
 
